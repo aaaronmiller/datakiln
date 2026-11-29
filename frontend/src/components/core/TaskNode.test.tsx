@@ -86,12 +86,13 @@ vi.mock('../../services/nodeRegistryService', () => ({
 }))
 
 vi.mock('./FormGenerator', () => ({
-  default: ({ values }: any) => (
+  default: ({ values, onChange }: any) => (
     <div data-testid="form-generator">
       {Object.entries(values).map(([key, value]) => (
         <input
           key={key}
           value={value as string}
+          onChange={(e) => onChange(key, e.target.value)}
           data-testid="input"
         />
       ))}

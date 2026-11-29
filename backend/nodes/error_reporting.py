@@ -153,6 +153,7 @@ class ErrorLogger:
         limit: int = 100
     ) -> List[Any]:  # List[Any] - imported locally to avoid circular import
         """Get recent errors from log file"""
+        from .error_handler import ErrorCategory, ErrorSeverity, ExecutionError
         errors = []
 
         try:
@@ -166,7 +167,7 @@ class ErrorLogger:
 
                     try:
                         error_data = json.loads(line)
-                        error = Any(
+                        error = ExecutionError(
                             node_id=error_data["node_id"],
                             node_type=error_data["node_type"],
                             category=ErrorCategory(error_data["category"]),
@@ -458,6 +459,8 @@ class ErrorReporter:
         """Calculate system health score (0-100, higher is better)"""
         if not errors:
             return 100.0
+
+        from .error_handler import ErrorSeverity
 
         # Weight errors by severity
         severity_weights = {

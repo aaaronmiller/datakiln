@@ -35,7 +35,7 @@ from copy import deepcopy
 from collections import defaultdict, deque
 from datetime import datetime
 from pathlib import Path
-from typing import (Any, Callable, Dict, List, Optional,
+from typing import (Any, Awaitable, Callable, Dict, List, Optional,
                     Set, Tuple, Union)
 
 from app.models.workflow import Workflow, Node as LegacyNode, Edge as LegacyEdge

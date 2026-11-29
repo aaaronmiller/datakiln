@@ -7,6 +7,7 @@ import asyncio
 import json
 import os
 import subprocess
+import time
 import uuid
 from pathlib import Path
 
@@ -15,6 +16,7 @@ from query_engine import QueryEngine
 from websocket_manager import collaboration_manager
 from dom_selectors import default_registry as selectors_registry
 from providers import ProviderManager
+from version_manager import version_manager
 from app.utils.security import validate_public_url, validate_youtube_url
 
 app = FastAPI(title="DataKiln Backend API", version="2.0.0")
