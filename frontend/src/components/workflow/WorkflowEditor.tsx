@@ -26,9 +26,9 @@ import { useNotifications } from '../../stores/uiStore'
 import { nodeRegistryService, CustomNodeInfo } from '../../services/nodeRegistryService'
 import {
   Database, Brain, Cpu, GitBranch, Filter, BarChart3, GitMerge, Layers, Sparkles, Workflow,
-  Play, Save, Download, Upload, TestTube2, Trash2, Copy, Settings2, Eye, GripVertical,
-  Search, Plus, X, ChevronDown, FileOutput, Shuffle, Combine, Clock, Network, Zap,
-  CheckCircle2, AlertCircle, Loader2
+  Play, Save, Download, Upload, Trash2, Copy, Settings2, Eye, GripVertical,
+  Search, Plus, X, FileOutput, Shuffle, Combine, Clock, Network, Zap,
+  Loader2
 } from 'lucide-react'
 
 const nodeTypes = {
@@ -56,9 +56,6 @@ const PALETTE_SECTIONS: { title: string; accent: string; items: typeof WORKFLOW_
   { title: 'Logic', accent: 'from-amber-500 to-orange-400', items: WORKFLOW_NODE_TYPES.filter(n => ['condition','join','union'].includes(n.type)) },
   { title: 'Outputs', accent: 'from-emerald-500 to-teal-400', items: WORKFLOW_NODE_TYPES.filter(n => n.type==='export') },
 ]
-
-// Fallback: if section filter empty, show all
-const ALL_PALETTE = WORKFLOW_NODE_TYPES
 
 const ICON_BY_TYPE: Record<string, React.ReactNode> = {
   dom_action: <Network size={14} />,
@@ -218,11 +215,11 @@ const WorkflowEditorContent: React.FC<WorkflowEditorProps> = ({
             method: 'PUT', headers: {'Content-Type':'application/json'},
             body: JSON.stringify({ schedule_interval_seconds: scheduleInterval, schedule_enabled: true })
           })
-        } catch {}
+        } catch { /* schedule update is best-effort; the workflow itself was saved */ }
       }
       addNotification({ type: 'success', title: 'Saved', message: `ID ${j.id}` })
     } catch(e){ addNotification({ type:'error', title:'Save failed', message: String(e) }) }
-  }, [nodes, convertToWorkflowFormat, addNotification, workflowName])
+  }, [nodes, convertToWorkflowFormat, addNotification, workflowName, scheduleEnabled, scheduleInterval])
 
   const executeWorkflow = useCallback(async () => {
     if (!nodes.length) { addNotification({ type:'warning', title:'Nothing to run', message:'Build a flow first.' }); return }
@@ -309,7 +306,7 @@ const WorkflowEditorContent: React.FC<WorkflowEditorProps> = ({
                     body: JSON.stringify({ schedule_interval_seconds: scheduleInterval || 60, schedule_enabled: next })
                   })
                   addNotification({ type: next ? 'success' : 'warning', title: next ? 'Scheduled' : 'Manual', message: next ? `Runs every ${scheduleInterval||60}s` : 'Scheduled runs disabled' })
-                } catch {}
+                } catch { /* schedule toggle is best-effort */ }
               } else if (next && !scheduleInterval) {
                 setScheduleInterval(60)
               }

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react"
+import React, { useState, useEffect, useCallback } from "react"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "../ui/dialog"
 import { Button } from "../ui/button"
 import { Label } from "../ui/label"
@@ -32,13 +32,7 @@ const WorkflowRunDialog: React.FC<WorkflowRunDialogProps> = ({
     // or allow adding arbitrary keys.
     const [definedInputs, setDefinedInputs] = useState<string[]>([])
 
-    useEffect(() => {
-        if (isOpen && workflowId) {
-            detectInputs()
-        }
-    }, [isOpen, workflowId])
-
-    const detectInputs = async () => {
+    const detectInputs = useCallback(async () => {
         setLoading(true)
         try {
             // If it's a known system workflow, hardcode inputs for better UX
@@ -65,7 +59,13 @@ const WorkflowRunDialog: React.FC<WorkflowRunDialogProps> = ({
         } finally {
             setLoading(false)
         }
-    }
+    }, [workflowId])
+
+    useEffect(() => {
+        if (isOpen && workflowId) {
+            detectInputs()
+        }
+    }, [isOpen, workflowId, detectInputs])
 
     const handleInputChange = (key: string, value: string) => {
         setInputs(prev => ({ ...prev, [key]: value }))

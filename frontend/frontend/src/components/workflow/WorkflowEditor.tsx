@@ -5,7 +5,6 @@ import {
   Edge,
   EdgeChange,
   Node,
-  OnConnect,
   NodeChange,
   ReactFlow,
   ReactFlowProvider,
@@ -161,7 +160,7 @@ const PHASE5_CHANGES = [
   "🟦 ADDED CONNECTION VALIDATION WITH USER FEEDBACK"
 ]
 
-export const defaultAiDomConfig: AiDomNodeData = {
+const defaultAiDomConfig: AiDomNodeData = {
   name: '🚀 PHASE 5 TYPED WORKFLOW NODE',
   provider: 'gemini',
   actions: [
@@ -265,57 +264,6 @@ const WorkflowEditorContent: React.FC<WorkflowEditorProps> = ({
     return true
   }, [nodes])
 
-  // Phase 5: Enhanced Connection Handler
-  const onConnect = useCallback(
-    (connection: Connection) => {
-      if (!validateConnection(connection)) return
-
-      const sourceNode = nodes.find(n => n.id === connection.source)
-      const targetNode = nodes.find(n => n.id === connection.target)
-      const sourceType = sourceNode?.type || 'ai_dom'
-      const targetType = targetNode?.type || 'ai_dom'
-
-      const sourcePort = NODE_TYPE_DEFINITIONS[sourceType]?.outputPorts.find(p => p.id === connection.sourceHandle?.replace('output-', ''))
-      const targetPort = NODE_TYPE_DEFINITIONS[targetType]?.inputPorts.find(p => p.id === connection.targetHandle?.replace('input-', ''))
-
-      const dataKind = sourcePort?.dataKind || 'text/plain'
-      const dataKindInfo = DATA_KIND_REGISTRY[dataKind]
-
-      const newEdge: Edge = {
-        id: `edge-${Date.now()}`,
-        source: connection.source!,
-        target: connection.target!,
-        sourceHandle: connection.sourceHandle,
-        targetHandle: connection.targetHandle,
-        style: {
-          stroke: dataKindInfo.color,
-          strokeWidth: 3,
-          filter: `drop-shadow(0 0 4px ${dataKindInfo.color}60)`
-        },
-        animated: true,
-        label: `${dataKindInfo.icon} ${dataKindInfo.label}`,
-        labelStyle: {
-          fontSize: '10px',
-          fontWeight: 'bold',
-          fill: dataKindInfo.color
-        },
-        data: { dataKind }
-      }
-
-      setEdges((eds) => addEdge(newEdge, eds))
-      console.log('🔗 PHASE 5: TYPED CONNECTION ADDED:', {
-        dataKind,
-        color: dataKindInfo.color,
-        source: connection.source,
-        target: connection.target
-      })
-
-      // Phase 5: Update Unified Groups
-      updateUnifiedGroups()
-    },
-    [setEdges, nodes, validateConnection]
-  )
-
   // Phase 5: Update Unified Groups based on connections
   const updateUnifiedGroups = useCallback(() => {
     const groups: UnifiedNodeGroup[] = []
@@ -378,6 +326,54 @@ const WorkflowEditorContent: React.FC<WorkflowEditorProps> = ({
     setUnifiedGroups(groups)
   }, [nodes, edges])
 
+  // Phase 5: Enhanced Connection Handler
+  const onConnect = useCallback(
+    (connection: Connection) => {
+      if (!validateConnection(connection)) return
+
+      const sourceNode = nodes.find(n => n.id === connection.source)
+      const sourceType = sourceNode?.type || 'ai_dom'
+
+      const sourcePort = NODE_TYPE_DEFINITIONS[sourceType]?.outputPorts.find(p => p.id === connection.sourceHandle?.replace('output-', ''))
+
+      const dataKind = sourcePort?.dataKind || 'text/plain'
+      const dataKindInfo = DATA_KIND_REGISTRY[dataKind]
+
+      const newEdge: Edge = {
+        id: `edge-${Date.now()}`,
+        source: connection.source!,
+        target: connection.target!,
+        sourceHandle: connection.sourceHandle,
+        targetHandle: connection.targetHandle,
+        style: {
+          stroke: dataKindInfo.color,
+          strokeWidth: 3,
+          filter: `drop-shadow(0 0 4px ${dataKindInfo.color}60)`
+        },
+        animated: true,
+        label: `${dataKindInfo.icon} ${dataKindInfo.label}`,
+        labelStyle: {
+          fontSize: '10px',
+          fontWeight: 'bold',
+          fill: dataKindInfo.color
+        },
+        data: { dataKind }
+      }
+
+      setEdges((eds) => addEdge(newEdge, eds))
+      console.log('🔗 PHASE 5: TYPED CONNECTION ADDED:', {
+        dataKind,
+        color: dataKindInfo.color,
+        source: connection.source,
+        target: connection.target
+      })
+
+      // Phase 5: Update Unified Groups
+      updateUnifiedGroups()
+    },
+    [setEdges, nodes, validateConnection, updateUnifiedGroups]
+  )
+
   // Handle node double click for configuration
   const handleNodeDoubleClick = useCallback(
     (event: React.MouseEvent, node: Node) => {
@@ -390,7 +386,7 @@ const WorkflowEditorContent: React.FC<WorkflowEditorProps> = ({
 
   // Handle node save from config dialog
   const handleNodeSave = useCallback(
-    (nodeId: string, data: Record<string, any>) => {
+    (nodeId: string, data: Record<string, unknown>) => {
       console.log('💾 PHASE 5: SAVING NODE CONFIG:', nodeId, data)
       setNodes((nds) =>
         nds.map((node) =>
@@ -411,7 +407,7 @@ const WorkflowEditorContent: React.FC<WorkflowEditorProps> = ({
     (position: { x: number; y: number }) => {
       console.log('🚀 PHASE 5: ADDING TYPED AI DOM NODE AT POSITION:', position)
 
-      const newNode: Node<Record<string, any>> = {
+      const newNode: Node<Record<string, unknown>> = {
         id: `ai_dom-${Date.now()}`,
         type: 'ai_dom',
         position,
@@ -431,28 +427,6 @@ const WorkflowEditorContent: React.FC<WorkflowEditorProps> = ({
     },
     [nodes, edges, onChange, setNodes, reactFlow]
   )
-
-  // Convert workflow nodes to backend format
-  const convertToWorkflowFormat = useCallback(() => {
-    const workflowNodes = nodes.map((node: Node<Record<string, any>>) => ({
-      id: node.id,
-      type: node.type,
-      name: node.data?.name || 'Unnamed',
-      position: node.position,
-      data: node.data,
-    }))
-
-    const workflowEdges = edges.map((edge: Edge) => ({
-      id: edge.id,
-      source: edge.source,
-      target: edge.target,
-    }))
-
-    return {
-      nodes: workflowNodes,
-      edges: workflowEdges,
-    }
-  }, [nodes, edges])
 
   // Simple workflow execution simulation
   const executeWorkflow = useCallback(async () => {

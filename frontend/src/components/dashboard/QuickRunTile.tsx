@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "../ui/card"
 import { Button } from "../ui/button"
 import { Badge } from "../ui/badge"
 import { LoadingSpinner } from "../ui/spinner"
-import { Search, FileText, Play, CheckCircle, AlertCircle, Zap } from "lucide-react"
+import { Search, FileText, Play, CheckCircle, Zap } from "lucide-react"
 
 interface QuickRunTileProps {
   type: string;
@@ -20,7 +20,6 @@ const QuickRunTile: React.FC<QuickRunTileProps> = ({
   title,
   description,
   icon,
-  color,
   onRun
 }) => {
   const [isRunning, setIsRunning] = React.useState(false);
@@ -38,7 +37,7 @@ const QuickRunTile: React.FC<QuickRunTileProps> = ({
         await result;
         setStatus('success');
         setLastRun(new Date().toLocaleTimeString());
-      } catch (error) {
+      } catch {
         setStatus('error');
       } finally {
         setIsRunning(false);
@@ -77,7 +76,7 @@ const QuickRunTile: React.FC<QuickRunTileProps> = ({
   };
 
   const config = getTileConfig();
-  const Icon = config.icon as any;
+  const Icon: React.ElementType = config.icon;
 
   return (
     <motion.div

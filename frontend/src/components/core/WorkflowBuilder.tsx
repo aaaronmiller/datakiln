@@ -200,7 +200,7 @@ const WorkflowBuilder: React.FC = () => {
     try {
       await executeWorkflow()
       alert('Workflow executed successfully!')
-    } catch (error) {
+    } catch {
       alert('Workflow execution failed. Please check the console for details.')
     }
   }

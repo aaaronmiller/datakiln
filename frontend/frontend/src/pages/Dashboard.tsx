@@ -1,7 +1,7 @@
 import * as React from "react"
 import axios from "axios"
 import { useNavigate } from "react-router-dom"
-import { QuickRunTile, RecentActivityWidget, QueueStatusWidget, SystemStatusWidget } from "../components/dashboard"
+import { RecentActivityWidget, QueueStatusWidget, SystemStatusWidget } from "../components/dashboard"
 import { useToast } from "../hooks/use-toast"
 import websocketService from "../services/websocketService"
 

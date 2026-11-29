@@ -14,7 +14,7 @@ interface AiDomNodeData {
 }
 
 interface NodeConfigDialogProps {
-  node: Node<Record<string, any>> | null
+  node: Node<Record<string, unknown>> | null
   open: boolean
   onOpenChange: (open: boolean) => void
   onSave: (nodeId: string, data: AiDomNodeData) => void
