@@ -1,7 +1,7 @@
 import React, { memo } from 'react'
 import { Handle, Position, NodeProps } from '@xyflow/react'
 import {
-  Network, Brain, Cpu, Shuffle, FileOutput, GitBranch, Filter, BarChart3, GitMerge, Layers, Sparkles, Combine, Clock, Database
+  Network, Brain, Cpu, Shuffle, FileOutput, GitBranch, Filter, BarChart3, GitMerge, Layers, Sparkles, Combine, Clock, Database, Boxes
 } from 'lucide-react'
 
 interface WorkflowNodeData {
@@ -31,13 +31,28 @@ const META: Record<string, { label: string; icon: React.ReactNode; grad: string;
   consolidate: { label: 'Consolidate', icon: <Combine size={13} />, grad: 'from-teal-500 to-emerald-400', accent: '#14B8A6' },
   delay: { label: 'Delay', icon: <Clock size={13} />, grad: 'from-zinc-600 to-zinc-500', accent: '#71717A' },
   wait: { label: 'Wait', icon: <Clock size={13} />, grad: 'from-zinc-600 to-zinc-500', accent: '#71717A' },
+  molecule: { label: 'Molecule', icon: <Boxes size={13} />, grad: 'from-sky-500 to-violet-500', accent: '#38BDF8' },
+}
+
+// Live run state, set from the run's event stream.
+const RUN_STATUS: Record<string, { dot: string; ring: string; label: string }> = {
+  running: { dot: 'bg-sky-400 animate-pulse', ring: 'ring-sky-400/40', label: 'running' },
+  done: { dot: 'bg-emerald-400', ring: 'ring-emerald-400/30', label: 'done' },
+  failed: { dot: 'bg-red-500', ring: 'ring-red-500/50', label: 'failed' },
+  blocked: { dot: 'bg-amber-400', ring: 'ring-amber-400/50', label: 'blocked' },
 }
 
 const WorkflowNodeComponent: React.FC<WorkflowNodeProps> = ({ data, selected }) => {
   const meta = META[data.type] || { label: data.type, icon: <Database size={13} />, grad: 'from-zinc-600 to-zinc-700', accent: '#71717A' }
+  const runStatus = typeof data.run_status === 'string' ? RUN_STATUS[data.run_status] : undefined
   const subtitle = (() => {
     switch (data.type) {
-      case 'dom_action': return data.action ? String(data.action) : String(data.selector_key || 'click / fill')
+      case 'dom_action': {
+        const seq = Array.isArray(data.dom_action_sequence) ? data.dom_action_sequence as Array<{ action?: string }> : null
+        if (seq && seq.length) return `${seq.length} step${seq.length === 1 ? '' : 's'}: ${seq.slice(0, 3).map(s => s.action).join(' → ')}${seq.length > 3 ? ' …' : ''}`
+        return data.action ? String(data.action) : String(data.selector_key || 'add steps')
+      }
+      case 'molecule': return String(data.subgraph_id || 'choose a molecule')
       case 'provider': return String(data.provider_type || data.model || 'gemini')
       case 'transform': return String(data.transform_type || 'markdown')
       case 'export': return `${String(data.format || 'json')} · ${String(data.path_key || data.filename || 'output')}`
@@ -68,7 +83,7 @@ const WorkflowNodeComponent: React.FC<WorkflowNodeProps> = ({ data, selected }) 
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5">
             <p className="text-xs font-semibold leading-none truncate" style={{ fontFamily: 'Sora, sans-serif' }}>{String(data.name)}</p>
-            {data.status && <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow shadow-emerald-400/50 shrink-0" />}
+            {runStatus && <span title={runStatus.label} className={`w-1.5 h-1.5 rounded-full shrink-0 ${runStatus.dot}`} />}
           </div>
           <p className="text-[10px] tracking-[0.08em] font-medium text-white/40 uppercase truncate">{meta.label}</p>
         </div>
@@ -76,6 +91,9 @@ const WorkflowNodeComponent: React.FC<WorkflowNodeProps> = ({ data, selected }) 
       <div className="px-3 pb-3">
         <div className="rounded-lg bg-white/[0.04] border border-white/[0.06] px-2.5 py-2">
           <p className="text-[11px] leading-relaxed text-white/60 truncate font-mono">{subtitle}</p>
+          {typeof data.run_error === 'string' && data.run_error && (
+            <p className="text-[10px] text-red-300 mt-1 line-clamp-2" title={data.run_error}>{data.run_error}</p>
+          )}
           {data.type === 'export' && String(data.path_key || '').length > 0 && (
             <p className="text-[10px] text-white/30 truncate mt-1">{String(data.path_key)}</p>
           )}
@@ -84,6 +102,7 @@ const WorkflowNodeComponent: React.FC<WorkflowNodeProps> = ({ data, selected }) 
       <Handle type="target" position={Position.Top} className="!w-2.5 !h-2.5 !bg-white !border-2 !border-violet-500 !-top-1" style={{ borderColor: meta.accent }} />
       <Handle type="source" position={Position.Bottom} className="!w-2.5 !h-2.5 !bg-white !border-2 !border-violet-500 !-bottom-1" style={{ borderColor: meta.accent }} />
       {selected && <div className="absolute inset-0 pointer-events-none rounded-xl ring-1 ring-violet-500/30" />}
+      {runStatus && !selected && <div className={`absolute inset-0 pointer-events-none rounded-xl ring-1 ${runStatus.ring}`} />}
     </div>
   )
 }

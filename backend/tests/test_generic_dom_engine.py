@@ -412,3 +412,61 @@ def test_acceptance_workflows_dry_run_without_a_browser(upload_root):
         out = run(convert_and_execute(Workflow(**wf), {}))
         assert out["success"] is True, (name, out["error"])
         assert out["mode"] == "dry_run"
+
+
+# --- Editor round trip -------------------------------------------------------
+
+def test_edge_ports_survive_the_api_model_and_reach_the_plan():
+    """The editor sends React Flow sourceHandle/targetHandle; they must not be dropped."""
+    wf = Workflow(**{
+        "id": "ports",
+        "name": "ports",
+        "nodes": [
+            {"id": "q", "name": "Query", "type": "dataSource", "data": {"source_type": "mock", "mock_data": "hello"}},
+            {"id": "m", "name": "Research", "type": "molecule",
+             "data": {"subgraph_id": "chat-ui.gemini-deep-research", "params": {"auth_profile": ""}}},
+        ],
+        "edges": [{"id": "e1", "source": "q", "target": "m", "targetHandle": "query"}],
+    })
+    assert wf.edges[0].targetHandle == "query"
+    assert wf.model_dump()["edges"][0]["targetHandle"] == "query"
+    composition = legacy_workflow_to_composition(wf)
+    assert composition.edges[0].target_port == "query"
+
+
+def test_editor_saved_dom_node_runs_from_its_step_list(upload_root):
+    """The shape the editor saves: React Flow node data holding dom_action_sequence."""
+    page = FakeBrowserPage({
+        "https://shop.example/new": lambda: {"title": "New", "elements": {
+            "#title": FakeElement(),
+            "#go": FakeElement("Go", navigates_to="https://shop.example/done"),
+        }},
+        "https://shop.example/done": lambda: {"title": "Done", "elements": {"h1": FakeElement("Posted")}},
+    })
+    wf = Workflow(**{
+        "id": "editor-shape",
+        "name": "editor shape",
+        "nodes": [{
+            "id": "dom_action-1", "name": "Post", "type": "dom_action",
+            "position": {"x": 10, "y": 20},
+            "data": {
+                "type": "dom_action", "name": "Post", "session": "shop",
+                "dom_action_sequence": [
+                    {"action": "goto", "target": "https://shop.example/new"},
+                    {"action": "fill", "target": "#title", "value": "Desk lamp"},
+                    {"action": "click", "target": "#go"},
+                    {"action": "capture", "target": "h1", "save_as": "heading"},
+                ],
+            },
+        }],
+        "edges": [],
+    })
+    plan = WorkflowPlanner().plan(legacy_workflow_to_composition(wf))
+    node = plan.nodes["dom_action-1"]
+    assert node.type == "dom.sequence"
+    assert node.config["session"] == "shop"
+    out = run(execute_dom_sequence(node, {}, {"page": page, "dom_action_delay_ms": 0}))
+    assert not out.get("error"), out
+    assert out["heading"] == "Posted"
+    assert page.url == "https://shop.example/done"
+    assert ("fill", "#title", "Desk lamp") in page.log

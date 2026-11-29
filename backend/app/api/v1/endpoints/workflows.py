@@ -345,6 +345,14 @@ async def execute_workflow(
         logger.error(f"Workflow execution failed: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Workflow execution failed: {str(e)}")
 
+def _sse(event: str, data: Any) -> Dict[str, str]:
+    """One server-sent event with a JSON body the browser can JSON.parse."""
+    return {"event": event, "data": json.dumps(data, default=str)}
+
+
+TERMINAL_RUN_EVENTS = {"executionCompleted", "executionFailed"}
+
+
 @router.get("/runs/{run_id}/stream")
 async def stream_run_updates(
     run_id: str,
@@ -352,43 +360,49 @@ async def stream_run_updates(
 ):
     """
     Streams real-time updates for a workflow run using Server-Sent Events.
+
+    Each event's data is JSON. The stream ends after executionCompleted or
+    executionFailed.
     """
     async def event_generator():
         event_queue = workflow_service.get_event_queue(run_id)
         if not event_queue:
-            # Fallback to polling if no event queue (run not started yet or completed)
+            # Run already finished, or not started yet: poll its stored status.
             run = workflow_service.get_run(run_id)
             if not run:
-                yield {"event": "error", "data": "Run not found"}
+                yield _sse("error", {"message": "Run not found", "run_id": run_id})
                 return
-
-            # Send initial status
-            yield {"event": "runStatus", "data": run.dict()}
-
-            # Poll for updates if no event queue
+            yield _sse("runStatus", run.dict())
             while True:
                 run = workflow_service.get_run(run_id)
-                if run.status in ["completed", "failed"]:
-                    yield {"event": "executionCompleted", "data": {"status": run.status, "run_id": run_id}}
+                if run is None or run.status in ["completed", "failed"]:
+                    status = run.status if run else "failed"
+                    yield _sse("executionCompleted" if status == "completed" else "executionFailed",
+                               {"status": status, "run_id": run_id})
                     break
                 await asyncio.sleep(1)
             return
 
-        # Stream events from the queue
         try:
             while True:
                 try:
-                    # Wait for event with timeout
                     event = await asyncio.wait_for(event_queue.get(), timeout=30.0)
-                    yield event
                 except asyncio.TimeoutError:
-                    # Send heartbeat to keep connection alive
-                    yield {"event": "heartbeat", "data": {"timestamp": datetime.now().isoformat()}}
+                    yield _sse("heartbeat", {"timestamp": datetime.now().isoformat()})
                     continue
-
+                if isinstance(event, dict) and "event" in event:
+                    name = str(event["event"])
+                    payload = event.get("data")
+                    if isinstance(payload, dict) and "timestamp" in event:
+                        payload = {**payload, "timestamp": event["timestamp"]}
+                else:
+                    name, payload = "message", event
+                yield _sse(name, payload)
+                if name in TERMINAL_RUN_EVENTS:
+                    break
         except Exception as e:
             logger.error(f"Error in SSE stream for run {run_id}: {e}")
-            yield {"event": "error", "data": str(e)}
+            yield _sse("error", {"message": str(e), "run_id": run_id})
 
     return EventSourceResponse(event_generator())
 
