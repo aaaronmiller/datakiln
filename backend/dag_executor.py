@@ -60,6 +60,8 @@ from app.models.workflow_schema import (
     default_registry,
 )
 from app.utils.safe_eval import safe_boolean_eval
+from app.services import dom_engine
+from app.services import molecule_library
 from app.utils.security import safe_child_path, safe_resolve_path, validate_public_url
 try:
     from nodes.aggregate_node import AggregateNode
@@ -89,10 +91,7 @@ except Exception:
 logger = logging.getLogger(__name__)
 
 
-class DomAutomationBlocked(RuntimeError):
-    def __init__(self, blocker: Dict[str, Any]):
-        self.blocker = blocker
-        super().__init__(blocker.get("message", "DOM automation blocked"))
+DomAutomationBlocked = dom_engine.DomAutomationBlocked
 
 
 class DataFlowConnection:
@@ -244,6 +243,8 @@ class ExecutorRegistry:
             "youtube.transcript": "execute_youtube_transcript",
             "code.run": "execute_code_run",
             "subgraph.expand": "execute_subgraph_invoke",
+            "control.delay": "execute_control_delay",
+            "logic.merge": "execute_logic_merge",
         }
         for eid, func_name in mapping.items():
             fn = getattr(mod, func_name, None)
@@ -273,40 +274,24 @@ GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
 PERPLEXITY_API_KEY = os.environ.get("PERPLEXITY_API_KEY", "")
 
 
-DEFAULT_DOM_SEQUENCES: Dict[str, List[Dict[str, Any]]] = {
-    "dom.gemini.deep_research": [
-        {"action": "goto", "target": "https://gemini.google.com/app"},
-        {"action": "click", "target": "div.label:has-text('Deep Research')", "optional": True},
-        {
-            "action": "fill",
-            "target": "rich-textarea [contenteditable='true']",
-            "fallback_targets": ["[contenteditable='true']", "[role='textbox']"],
-            "value_source": "input.query",
-        },
-        {
-            "action": "click",
-            "target": "button[aria-label*='Send']",
-            "fallback_targets": ["mat-icon[fonticon='send']", "button:has(mat-icon[fonticon='send'])"],
-        },
-        {"action": "click", "target": "span.mdc-button__label:has-text('Start research')", "optional": True, "delay_after_ms": 8000},
-        {"action": "capture", "target": "div[data-message-author-role='model']", "fallback_targets": [".response-content", "main", "body"]},
-    ],
-    "dom.perplexity.pro_search": [
-        {"action": "goto", "target": "https://www.perplexity.ai"},
-        {
-            "action": "fill",
-            "target": "[contenteditable='true']",
-            "fallback_targets": ["[role='textbox']", "[data-lexical-editor='true']", "textarea"],
-            "value_source": "input.query",
-        },
-        {
-            "action": "click",
-            "target": "button[aria-label*='Submit']",
-            "fallback_targets": ["button[aria-label*='Send']", "button[data-testid='send-button']", "button:has-text('Ask')"],
-        },
-        {"action": "capture", "target": "main", "fallback_targets": ["body"]},
-    ],
-}
+DOM_ALIAS_TYPES = {"dom.gemini.deep_research", "dom.perplexity.pro_search"}
+
+
+def _alias_molecule_config(node_type: str, overrides: Optional[Dict[str, Any]] = None) -> Optional[Dict[str, Any]]:
+    """Config of the single DOM node inside the molecule that aliases ``node_type``.
+
+    Older node types such as ``dom.gemini.deep_research`` no longer carry
+    selectors in code; the steps come from ``backend/data/molecules``.
+    """
+    molecule = molecule_library.find_by_alias(node_type)
+    if molecule is None:
+        return None
+    dom_nodes = [n for n in molecule.nodes if n.type == "dom.sequence"]
+    if len(dom_nodes) != 1:
+        return None
+    supplied = {k: v for k, v in (overrides or {}).items() if k in {p.name for p in molecule.params}}
+    params = molecule_library.resolve_params(molecule, supplied)
+    return dom_engine.render_params(deepcopy(dom_nodes[0].config), params)
 
 
 async def execute_llm_chat(
@@ -502,178 +487,213 @@ async def execute_web_fetch(
         return {"data": "", "content_type": "", "status_code": 0, "error": str(e)}
 
 
+DOM_BROWSER_OPTION_KEYS = (
+    "headless", "auth_profile", "storage_state_path", "user_data_dir",
+    "browser_timeout_ms", "user_agent", "viewport",
+)
+
+
+def _dom_mode(context: Dict[str, Any]) -> str:
+    """Resolve the run mode. ``live`` drives a browser; ``dry_run`` only plans.
+
+    Order: execution_options.mode, then the older ``dom_dry_run`` flag, then
+    live when a page was supplied, else dry_run (nothing is posted by accident).
+    """
+    opts = context.get("execution_options") or {}
+    mode = opts.get("mode") or context.get("mode")
+    if mode in {"dry_run", "live"}:
+        return mode
+    flag = context.get("dom_dry_run", opts.get("dom_dry_run"))
+    if flag is not None:
+        return "dry_run" if flag else "live"
+    return "live" if context.get("page") is not None else "dry_run"
+
+
+def _dom_browser_options(context: Dict[str, Any], config: Dict[str, Any]) -> Dict[str, Any]:
+    """Merge browser options: node config wins over execution_options over context."""
+    opts = context.get("execution_options") or {}
+    merged: Dict[str, Any] = {}
+    for key in DOM_BROWSER_OPTION_KEYS:
+        for source in (config, opts, context):
+            value = source.get(key)
+            if value not in (None, ""):
+                merged[key] = value
+                break
+    for key in ("storage_state_path", "user_data_dir"):
+        if merged.get(key):
+            merged[key] = str(safe_resolve_path(merged[key]))
+    merged.setdefault("user_agent", _dom_user_agent(context, config))
+    return merged
+
+
+def _dom_url_guard(url: str) -> str:
+    """Public URLs only. Loopback is allowed when DATAKILN_ALLOW_LOCAL_URLS=1 (tests)."""
+    if os.environ.get("DATAKILN_ALLOW_LOCAL_URLS") == "1":
+        from urllib.parse import urlparse
+
+        host = (urlparse(url).hostname or "").lower()
+        if host in {"127.0.0.1", "localhost", "::1"} and url.startswith(("http://", "https://")):
+            return url
+    return validate_public_url(url)
+
+
+def _dom_scope(node: ExecutableNode, inputs: Dict[str, Any], context: Dict[str, Any]) -> Dict[str, Any]:
+    return {
+        "inputs": dict(inputs),
+        "params": dict(node.config.get("params") or {}),
+        "steps": {},
+        "run": {
+            "execution_id": context.get("execution_id", ""),
+            "workflow_id": context.get("workflow_id", ""),
+            "node_id": node.id,
+            "timestamp": datetime.utcnow().isoformat() + "Z",
+        },
+    }
+
+
 async def execute_dom_sequence(
     node: ExecutableNode,
     inputs: Dict[str, Any],
     context: Dict[str, Any],
 ) -> Dict[str, Any]:
-    """Execute or dry-run an ordered browser DOM action sequence.
+    """Run (or dry-run) a node's DOM steps with the generic step engine.
 
-    Dry-run is the default unless a Playwright page/browser context is supplied
-    or `dom_dry_run` is explicitly false. This keeps workflow validation cheap
-    while preserving the exact action contract the live runner uses.
+    Nodes that name the same ``session`` share one browser page for the whole
+    run (see ``WorkflowExecutor.execute``), so atoms can be chained across
+    nodes. Every ``save_as`` value becomes a named output of the node.
     """
-    sequence = node.config.get("dom_action_sequence") or DEFAULT_DOM_SEQUENCES.get(node.type, [])
-    actions = [_resolve_dom_action(action, inputs, node.config) for action in sequence]
+    steps = node.config.get("dom_action_sequence") or []
+    if not steps and node.type in DOM_ALIAS_TYPES:
+        steps = (_alias_molecule_config(node.type) or {}).get("dom_action_sequence", [])
+    mode = _dom_mode(context)
+    scope = _dom_scope(node, inputs, context)
 
-    # dom_dry_run may arrive top-level (schema executor ctx) or nested
-    # under execution_options (workflow_service._prepare_execution_context)
-    exec_opts = context.get("execution_options") or {}
-    dry_run = context.get("dom_dry_run", exec_opts.get("dom_dry_run", True))
-    if dry_run and not context.get("page"):
-        return {
+    problems = dom_engine.validate_steps(steps)
+    if not steps:
+        problems.append("node has no DOM steps")
+    planned = dom_engine.dry_run_plan(steps, scope)
+    template_errors = [s["_status"] for s in planned if s["_status"] != "ok"]
+
+    if mode == "dry_run":
+        errors = problems + template_errors
+        result = {
             "result": f"[dry-run:{node.type}] {inputs.get('query') or inputs.get('input') or ''}".strip(),
-            "actions": actions,
-            "metadata": {"dry_run": True, "action_count": len(actions)},
+            "actions": [{k: v for k, v in s.items() if not k.startswith("_")} for s in planned],
+            "outputs": {},
+            "metadata": {"dry_run": True, "mode": "dry_run", "action_count": len(planned)},
         }
+        if errors:
+            result["error"] = "; ".join(errors)
+        return result
 
-    page = context.get("page")
-    managed = None
-    metadata = {
+    if problems:
+        return {"result": "", "actions": steps, "error": "; ".join(problems),
+                "metadata": {"dry_run": False, "mode": "live"}}
+
+    session = str(node.config.get("session") or "default")
+    supplied_page = context.get("page")
+    pool: Optional[dom_engine.BrowserSessionPool] = context.get("browser_sessions")
+    own_pool = pool is None
+    if own_pool:
+        factory = (lambda _s, _c: supplied_page) if supplied_page is not None else None
+        pool = dom_engine.BrowserSessionPool(page_factory=factory)
+
+    browser_options = _dom_browser_options(context, node.config)
+    metadata: Dict[str, Any] = {
         "dry_run": False,
-        "headless": bool(context.get("headless", node.config.get("headless", True))),
+        "mode": "live",
+        "session": session,
+        "headless": bool(browser_options.get("headless", True)),
         "auth_state": _dom_auth_state(context, node.config),
     }
-    if page is None:
-        managed = await _create_managed_dom_page(context, node.config)
-        page = managed["page"]
-        metadata.update(managed["metadata"])
-
-    captured = ""
     try:
-        for action in actions:
-            name = action.get("action")
-            target = action.get("target")
-            optional = bool(action.get("optional", False))
-            try:
-                await _apply_dom_action_delay(page, action, context, node.config)
-                if name == "goto":
-                    target = validate_public_url(str(target))
-                    await page.goto(target, wait_until=action.get("wait_until", "domcontentloaded"))
-                    await _raise_if_dom_blocked(page, context, node.config)
-                elif name == "waitFor":
-                    if target:
-                        await _try_dom_targets(page, action, "waitFor")
-                    else:
-                        await page.wait_for_timeout(action.get("timeout", 1000))
-                elif name == "click":
-                    await _try_dom_targets(page, action, "click")
-                elif name == "fill":
-                    await _try_dom_targets(page, action, "fill", str(action.get("value", "")))
-                elif name == "press":
-                    await page.keyboard.press(action.get("key", "Enter"))
-                elif name == "capture":
-                    captured = await _try_dom_targets(page, action, "capture")
-                elif name == "copy":
-                    await _try_dom_targets(page, action, "click")
-                    captured = await page.evaluate("navigator.clipboard.readText()")
-                else:
-                    raise ValueError(f"Unsupported DOM action: {name}")
-                await _raise_if_dom_blocked(page, context, node.config)
-                if action.get("delay_after_ms"):
-                    await page.wait_for_timeout(action["delay_after_ms"])
-            except DomAutomationBlocked:
-                raise
-            except Exception:
-                if optional:
-                    continue
-                raise
-        return {"result": captured, "actions": actions, "metadata": metadata}
-    except DomAutomationBlocked as e:
+        page = await pool.page(session, browser_options)
+        metadata.update(pool.metadata(session))
+        if supplied_page is not None:
+            metadata["auth_state"] = _dom_auth_state(context, node.config)
+
+        async def blocker(p: Any) -> Optional[Dict[str, Any]]:
+            return await _detect_dom_blocker(p, context, node.config)
+
+        delay = node.config.get("dom_action_delay_ms", context.get("dom_action_delay_ms",
+                                (context.get("execution_options") or {}).get("dom_action_delay_ms")))
+        defaults = {"timeout_ms": node.config.get("timeout_ms")}
+        if delay is not None:
+            defaults["delay_before_ms"] = delay
+        runner = dom_engine.StepRunner(
+            page,
+            dom_engine.SelectorResolver.from_registry(context.get("selectors_registry") or _default_selector_registry()),
+            scope,
+            url_guard=_dom_url_guard,
+            defaults=defaults,
+            blocker_detector=blocker,
+        )
+        try:
+            outcome = await runner.run(steps)
+        except dom_engine.DomAutomationBlocked as e:
+            return {
+                "result": runner.captured,
+                "actions": steps,
+                "outputs": dict(scope["steps"]),
+                "step_log": runner.log,
+                "error": e.blocker["message"],
+                "blocked": True,
+                "blocker": e.blocker,
+                "metadata": metadata,
+            }
+        except dom_engine.StepError as e:
+            return {
+                "result": runner.captured,
+                "actions": steps,
+                "outputs": dict(scope["steps"]),
+                "step_log": runner.log,
+                "error": str(e),
+                "failed_step": e.index,
+                "metadata": metadata,
+            }
+        saved = outcome["outputs"]
         return {
-            "result": captured,
-            "actions": actions,
-            "error": e.blocker["message"],
-            "blocked": True,
-            "blocker": e.blocker,
+            **{k: v for k, v in saved.items() if k not in {"result", "actions", "outputs", "metadata", "error"}},
+            "result": outcome["result"],
+            "actions": steps,
+            "outputs": saved,
+            "step_log": outcome["step_log"],
             "metadata": metadata,
         }
     except Exception as e:
-        return {"result": captured, "actions": actions, "error": str(e), "metadata": metadata}
+        return {"result": "", "actions": steps, "error": str(e), "metadata": metadata}
     finally:
-        if managed:
-            await _close_managed_dom_page(managed)
+        if own_pool:
+            await pool.close()
+
+
+_SELECTOR_REGISTRY_CACHE: Dict[str, Any] = {}
+
+
+def _default_selector_registry() -> Any:
+    if "registry" not in _SELECTOR_REGISTRY_CACHE:
+        try:
+            from dom_selectors import default_registry  # type: ignore
+        except Exception:
+            try:
+                from backend.dom_selectors import default_registry  # type: ignore
+            except Exception:
+                default_registry = None
+        _SELECTOR_REGISTRY_CACHE["registry"] = default_registry
+    return _SELECTOR_REGISTRY_CACHE["registry"]
 
 
 def _dom_auth_state(context: Dict[str, Any], config: Dict[str, Any]) -> str:
-    if context.get("user_data_dir") or config.get("user_data_dir"):
+    opts = context.get("execution_options") or {}
+    if context.get("user_data_dir") or config.get("user_data_dir") or opts.get("user_data_dir"):
         return "persistent_profile"
-    if context.get("storage_state_path") or config.get("storage_state_path"):
+    if context.get("storage_state_path") or config.get("storage_state_path") or opts.get("storage_state_path"):
         return "storage_state"
+    if config.get("auth_profile") or opts.get("auth_profile"):
+        return "auth_profile"
     if context.get("page"):
         return "supplied_page"
     return "none"
-
-
-async def _create_managed_dom_page(context: Dict[str, Any], config: Dict[str, Any]) -> Dict[str, Any]:
-    try:
-        from playwright.async_api import async_playwright
-    except Exception as exc:
-        raise RuntimeError(f"Playwright is required for live DOM execution: {exc}") from exc
-
-    playwright = await async_playwright().start()
-    headless = bool(context.get("headless", config.get("headless", True)))
-    user_data_dir = context.get("user_data_dir") or config.get("user_data_dir")
-    storage_state_path = context.get("storage_state_path") or config.get("storage_state_path")
-    timeout_ms = int(context.get("browser_timeout_ms", config.get("browser_timeout_ms", 30000)))
-
-    if user_data_dir:
-        user_data_dir = str(safe_resolve_path(user_data_dir))
-        browser_context = await playwright.chromium.launch_persistent_context(
-            user_data_dir,
-            headless=headless,
-            viewport={"width": 1440, "height": 1000},
-            user_agent=_dom_user_agent(context, config),
-        )
-        browser_context.set_default_timeout(timeout_ms)
-        page = browser_context.pages[0] if browser_context.pages else await browser_context.new_page()
-        return {
-            "playwright": playwright,
-            "browser_context": browser_context,
-            "page": page,
-            "metadata": {"managed_browser": True, "auth_state": "persistent_profile"},
-        }
-
-    browser = await playwright.chromium.launch(headless=headless)
-    new_context_kwargs = {
-        "viewport": {"width": 1440, "height": 1000},
-        "user_agent": _dom_user_agent(context, config),
-    }
-    if storage_state_path:
-        state_path = safe_resolve_path(storage_state_path)
-        if not state_path.exists():
-            await browser.close()
-            await playwright.stop()
-            raise RuntimeError(f"storage_state_path does not exist: {state_path}")
-        new_context_kwargs["storage_state"] = str(state_path)
-
-    browser_context = await browser.new_context(**new_context_kwargs)
-    browser_context.set_default_timeout(timeout_ms)
-    page = await browser_context.new_page()
-    return {
-        "playwright": playwright,
-        "browser": browser,
-        "browser_context": browser_context,
-        "page": page,
-        "metadata": {
-            "managed_browser": True,
-            "auth_state": "storage_state" if storage_state_path else "none",
-        },
-    }
-
-
-async def _close_managed_dom_page(managed: Dict[str, Any]) -> None:
-    try:
-        browser_context = managed.get("browser_context")
-        if browser_context:
-            await browser_context.close()
-    finally:
-        browser = managed.get("browser")
-        if browser:
-            await browser.close()
-        playwright = managed.get("playwright")
-        if playwright:
-            await playwright.stop()
 
 
 def _dom_user_agent(context: Dict[str, Any], config: Dict[str, Any]) -> str:
@@ -683,26 +703,6 @@ def _dom_user_agent(context: Dict[str, Any], config: Dict[str, Any]) -> str:
     )
 
 
-async def _apply_dom_action_delay(
-    page: Any,
-    action: Dict[str, Any],
-    context: Dict[str, Any],
-    config: Dict[str, Any],
-) -> None:
-    delay_ms = action.get(
-        "delay_before_ms",
-        context.get("dom_action_delay_ms", config.get("dom_action_delay_ms", 250)),
-    )
-    if delay_ms:
-        await page.wait_for_timeout(int(delay_ms))
-
-
-async def _raise_if_dom_blocked(page: Any, context: Dict[str, Any], config: Dict[str, Any]) -> None:
-    blocker = await _detect_dom_blocker(page, context, config)
-    if blocker:
-        raise DomAutomationBlocked(blocker)
-
-
 async def _detect_dom_blocker(
     page: Any,
     context: Dict[str, Any],
@@ -710,121 +710,7 @@ async def _detect_dom_blocker(
 ) -> Optional[Dict[str, Any]]:
     if context.get("ignore_dom_blockers", config.get("ignore_dom_blockers", False)):
         return None
-
-    title = ""
-    url = ""
-    body_text = ""
-    try:
-        title = await page.title()
-    except Exception:
-        pass
-    try:
-        url = page.url
-    except Exception:
-        pass
-    try:
-        body_text = (await page.locator("body").inner_text(timeout=2000))[:3000]
-    except Exception:
-        pass
-
-    haystack = f"{title}\n{url}\n{body_text}".lower()
-    checks = [
-        ("cloudflare_challenge", ["just a moment", "checking your browser", "cloudflare", "cf-challenge"]),
-        ("captcha", ["captcha", "recaptcha", "hcaptcha", "verify you are human", "are you human"]),
-        ("access_denied", ["access denied", "request blocked", "unusual traffic"]),
-        ("auth_required", ["sign in to continue", "log in to continue", "login to continue", "authentication required"]),
-    ]
-    for kind, markers in checks:
-        marker = next((m for m in markers if m in haystack), None)
-        if marker:
-            return {
-                "kind": kind,
-                "marker": marker,
-                "url": url,
-                "title": title,
-                "message": f"DOM automation blocked by {kind}; human auth/session or API fallback required",
-            }
-
-    selector_checks = {
-        "captcha": [
-            "iframe[src*='recaptcha']",
-            "iframe[src*='hcaptcha']",
-            "[data-sitekey]",
-            ".g-recaptcha",
-            ".h-captcha",
-        ],
-        "cloudflare_challenge": [
-            "#cf-challenge-running",
-            ".cf-browser-verification",
-            "[name='cf-turnstile-response']",
-        ],
-    }
-    for kind, selectors in selector_checks.items():
-        for selector in selectors:
-            try:
-                if await page.locator(selector).count() > 0:
-                    return {
-                        "kind": kind,
-                        "selector": selector,
-                        "url": url,
-                        "title": title,
-                        "message": f"DOM automation blocked by {kind}; human auth/session or API fallback required",
-                    }
-            except Exception:
-                continue
-    return None
-
-
-def _dom_targets(action: Dict[str, Any]) -> List[str]:
-    targets = []
-    target = action.get("target")
-    if target:
-        targets.append(target)
-    targets.extend(action.get("fallback_targets") or action.get("fallback_selectors") or [])
-    return [target for target in targets if target]
-
-
-async def _try_dom_targets(page: Any, action: Dict[str, Any], operation: str, value: str = "") -> Any:
-    timeout = action.get("timeout", 30000)
-    last_error: Optional[Exception] = None
-    for target in _dom_targets(action):
-        try:
-            if operation == "waitFor":
-                return await page.wait_for_selector(target, timeout=timeout)
-            if operation == "click":
-                return await page.click(target, timeout=timeout)
-            if operation == "fill":
-                return await page.fill(target, value, timeout=timeout)
-            if operation == "capture":
-                locator = page.locator(target).first
-                return await locator.inner_text(timeout=timeout)
-            raise ValueError(f"Unsupported DOM target operation: {operation}")
-        except Exception as exc:
-            last_error = exc
-            continue
-    if last_error:
-        raise last_error
-    raise ValueError(f"No DOM target supplied for operation: {operation}")
-
-
-def _resolve_dom_action(
-    action: Dict[str, Any],
-    inputs: Dict[str, Any],
-    config: Dict[str, Any],
-) -> Dict[str, Any]:
-    resolved = deepcopy(action)
-    source = resolved.pop("value_source", None)
-    if source:
-        resolved["value"] = _resolve_value_source(source, inputs, config)
-    return resolved
-
-
-def _resolve_value_source(source: str, inputs: Dict[str, Any], config: Dict[str, Any]) -> Any:
-    if source.startswith("input."):
-        return inputs.get(source.split(".", 1)[1], "")
-    if source.startswith("config."):
-        return config.get(source.split(".", 1)[1], "")
-    return source
+    return await dom_engine.detect_blocker(page)
 
 
 async def execute_youtube_transcript(
@@ -1147,6 +1033,33 @@ def _execute_export(
         return {"path": "", "size": 0, "format": fmt, "error": str(e)}
 
 
+async def execute_control_delay(
+    node: ExecutableNode,
+    inputs: Dict[str, Any],
+    context: Dict[str, Any],
+) -> Dict[str, Any]:
+    """Pause, then pass the input through unchanged."""
+    if node.config.get("delay_seconds") is not None:
+        delay_ms = float(node.config["delay_seconds"]) * 1000
+    else:
+        delay_ms = float(node.config.get("delay_ms", node.config.get("wait_ms", 1000)))
+    if _dom_mode(context) != "dry_run":
+        await asyncio.sleep(max(0.0, delay_ms) / 1000)
+    value = inputs.get("input")
+    return {"output": value, "delayed_ms": delay_ms}
+
+
+async def execute_logic_merge(
+    node: ExecutableNode,
+    inputs: Dict[str, Any],
+    context: Dict[str, Any],
+) -> Dict[str, Any]:
+    """Merge-family nodes: transform.* types use the transform engine, others merge inputs."""
+    if node.type.startswith("transform."):
+        return _execute_transform(node, inputs, context)
+    return _execute_merge(node, inputs, context)
+
+
 async def execute_subgraph_invoke(
     node: ExecutableNode,
     inputs: Dict[str, Any],
@@ -1225,53 +1138,103 @@ class WorkflowPlanner:
         nodes: List[NodeInstance],
         edges: List[EdgeInstance],
         subgraph_map: Dict[str, Subgraph],
+        _stack: Tuple[str, ...] = (),
     ) -> Tuple[List[NodeInstance], List[EdgeInstance]]:
-        """Recursively expand SubgraphInvocation nodes."""
+        """Recursively expand subgraph invocations (molecules) into atomic nodes.
+
+        Each invocation gets deep copies of the molecule's nodes and edges with
+        ids prefixed by the invocation id, so one molecule can be used many
+        times in a workflow. ``{{params.*}}`` in inner configs and literal
+        inputs are substituted from the invocation's ``params`` over the
+        molecule defaults. Molecules not supplied inline are loaded from the
+        library (``backend/data/molecules``).
+        """
         expanded_nodes: List[NodeInstance] = []
-        expanded_edges: List[EdgeInstance] = []
-        offset = 0
+        outer_edges = [e.model_copy(deep=True) for e in edges]
+        inner_edges_all: List[EdgeInstance] = []
 
         for inst in nodes:
-            if isinstance(inst, SubgraphInvocation) or inst.type == "subgraph.invoke":
-                sg_id = inst.config.get("subgraph_id", "")
-                if not sg_id:
-                    raise ValueError(f"SubgraphInvocation {inst.id} has no subgraph_id")
-                sg = subgraph_map.get(sg_id)
-                if sg is None:
-                    raise ValueError(f"Subgraph not found: {sg_id}")
-                # Recursively expand the subgraph
-                inner_nodes, inner_edges = self._expand_subgraphs(
-                    sg.nodes, sg.edges, subgraph_map
-                )
-                # Prefix IDs to avoid collisions
-                prefix = f"{inst.id}_"
-                for n in inner_nodes:
-                    n.id = prefix + n.id
-                for e in inner_edges:
-                    e.id = prefix + e.id
-                    e.source_node_id = prefix + e.source_node_id
-                    e.target_node_id = prefix + e.target_node_id
-                # Wire boundary ports
-                for bp in sg.input_ports:
-                    bp_node_id = prefix + bp.internal_node_id
-                    # Find edges from outer graph that target this invocation
-                    for oe in edges:
-                        if oe.target_node_id == inst.id and oe.target_port == bp.name:
-                            oe.target_node_id = bp_node_id
-                            oe.target_port = bp.internal_port
-                for bp in sg.output_ports:
-                    bp_node_id = prefix + bp.internal_node_id
-                    for oe in edges:
-                        if oe.source_node_id == inst.id and oe.source_port == bp.name:
-                            oe.source_node_id = bp_node_id
-                            oe.source_port = bp.internal_port
-                expanded_nodes.extend(inner_nodes)
-                expanded_edges.extend(inner_edges)
-            else:
-                expanded_nodes.append(inst)
+            is_invocation = isinstance(inst, SubgraphInvocation) or inst.type == "subgraph.invoke"
+            if not is_invocation:
+                expanded_nodes.append(inst.model_copy(deep=True))
+                continue
 
-        expanded_edges.extend(edges)
-        return expanded_nodes, expanded_edges
+            sg_id = (
+                getattr(inst, "subgraph_ref", "")
+                or inst.config.get("subgraph_id")
+                or inst.config.get("subgraph_ref")
+                or inst.config.get("molecule_id")
+                or ""
+            )
+            if not sg_id:
+                raise ValueError(f"Subgraph invocation {inst.id} names no subgraph_id")
+            if sg_id in _stack:
+                raise ValueError(f"Subgraph {sg_id} invokes itself via {' -> '.join(_stack)}")
+            sg = subgraph_map.get(sg_id) or molecule_library.get_molecule(sg_id)
+            if sg is None:
+                raise ValueError(f"Subgraph not found: {sg_id}")
+
+            params = molecule_library.resolve_params(sg, inst.config.get("params") or {})
+            inner_nodes_src = [
+                n.model_copy(update={
+                    "config": dom_engine.render_params(deepcopy(n.config), params),
+                    "inputs": dom_engine.render_params(deepcopy(n.inputs), params),
+                }, deep=True)
+                for n in sg.nodes
+            ]
+            inner_nodes, inner_edges = self._expand_subgraphs(
+                inner_nodes_src, [e.model_copy(deep=True) for e in sg.edges], subgraph_map, _stack + (sg_id,)
+            )
+
+            prefix = f"{inst.id}__"
+            for n in inner_nodes:
+                n.id = prefix + n.id
+                if inst.config.get("session") and n.type == "dom.sequence":
+                    n.config.setdefault("session", inst.config["session"])
+            for e in inner_edges:
+                e.id = prefix + e.id
+                e.source_node_id = prefix + e.source_node_id
+                e.target_node_id = prefix + e.target_node_id
+
+            in_names = {bp.name for bp in sg.input_ports}
+            out_names = {bp.name for bp in sg.output_ports}
+            for oe in outer_edges:
+                if oe.target_node_id == inst.id and oe.target_port not in in_names:
+                    if len(sg.input_ports) == 1 and oe.target_port in {"input", ""}:
+                        oe.target_port = sg.input_ports[0].name
+                    else:
+                        raise ValueError(
+                            f"Edge {oe.id}: molecule {sg_id} has no input '{oe.target_port}'. "
+                            f"Inputs: {sorted(in_names)}"
+                        )
+                if oe.source_node_id == inst.id and oe.source_port not in out_names:
+                    if len(sg.output_ports) == 1 and oe.source_port in {"output", "result", ""}:
+                        oe.source_port = sg.output_ports[0].name
+                    else:
+                        raise ValueError(
+                            f"Edge {oe.id}: molecule {sg_id} has no output '{oe.source_port}'. "
+                            f"Outputs: {sorted(out_names)}"
+                        )
+            for bp in sg.input_ports:
+                for oe in outer_edges:
+                    if oe.target_node_id == inst.id and oe.target_port == bp.name:
+                        oe.target_node_id = prefix + bp.internal_node_id
+                        oe.target_port = bp.internal_port
+            for bp in sg.output_ports:
+                for oe in outer_edges:
+                    if oe.source_node_id == inst.id and oe.source_port == bp.name:
+                        oe.source_node_id = prefix + bp.internal_node_id
+                        oe.source_port = bp.internal_port
+            # Literal inputs on the invocation feed the matching boundary ports
+            for bp in sg.input_ports:
+                if bp.name in inst.inputs:
+                    for n in inner_nodes:
+                        if n.id == prefix + bp.internal_node_id:
+                            n.inputs.setdefault(bp.internal_port, inst.inputs[bp.name])
+            expanded_nodes.extend(inner_nodes)
+            inner_edges_all.extend(inner_edges)
+
+        return expanded_nodes, inner_edges_all + outer_edges
 
     # ── Convert to executable ──────────────────────────────────────────────
 
@@ -1301,7 +1264,7 @@ class WorkflowPlanner:
             user_prompt=usr_prompt,
             executor_id=node_def.executor,
             timeout_seconds=node_def.timeout_seconds,
-            max_retries=node_def.max_retries,
+            max_retries=int(inst.config.get("retries", 0 if node_def.executor == "dom.sequence" else node_def.max_retries)),
             retry_delay_seconds=node_def.retry_delay_seconds,
         )
 
@@ -1468,9 +1431,20 @@ class WorkflowExecutor:
         ctx = {
             "execution_id": execution_id,
             "workflow_id": plan.workflow_id,
-            "execution_options": dict(plan.execution_options),
             **(global_context or {}),
         }
+        # Saved workflow options, overridden by the options of this run
+        ctx["execution_options"] = {
+            **dict(plan.execution_options),
+            **dict((global_context or {}).get("execution_options") or {}),
+        }
+        run_mode = _dom_mode(ctx)
+        ctx["execution_options"]["mode"] = run_mode
+        owns_sessions = "browser_sessions" not in ctx
+        if owns_sessions:
+            supplied_page = ctx.get("page")
+            factory = (lambda _s, _c: supplied_page) if supplied_page is not None else None
+            ctx["browser_sessions"] = dom_engine.BrowserSessionPool(page_factory=factory)
 
         stop_on_failure = plan.execution_options.get("stop_on_failure", True)
 
@@ -1499,7 +1473,9 @@ class WorkflowExecutor:
                 self._emit("node.finished", {
                     "node_id": node_id,
                     "node_type": node.type,
-                    "success": "error" not in outputs,
+                    "success": not outputs.get("error"),
+                    "status": "blocked" if outputs.get("blocked") else ("failed" if outputs.get("error") else "done"),
+                    "error": outputs.get("error"),
                     "execution_time_ms": round(elapsed * 1000),
                     "output_keys": list(outputs.keys()),
                     "execution_id": execution_id,
@@ -1518,6 +1494,7 @@ class WorkflowExecutor:
 
             return {
                 "success": True,
+                "mode": run_mode,
                 "execution_id": execution_id,
                 "execution_time": round(total_time, 3),
                 "execution_order": list(plan.execution_order),
@@ -1539,15 +1516,19 @@ class WorkflowExecutor:
             })
             return {
                 "success": False,
+                "mode": run_mode,
                 "execution_id": execution_id,
                 "execution_time": round(total_time, 3),
                 "execution_order": list(plan.execution_order),
                 "node_results": node_outputs,
                 "node_exec_times": node_exec_times,
                 "node_timings": {},
-                "node_types": {},
+                "node_types": dict(node_types),
                 "error": str(e),
             }
+        finally:
+            if owns_sessions:
+                await ctx["browser_sessions"].close()
 
     async def _gather_inputs(
         self,
@@ -1601,10 +1582,8 @@ class WorkflowExecutor:
         """Execute a single node via its registered executor."""
         executor_fn = self.executors.get(node.executor_id)
         if executor_fn is None:
-            # Fallback: return inputs as outputs
-            logger.warning(f"No executor registered for '{node.executor_id}' "
-                          f"(node {node.id}, type {node.type}). Returning inputs.")
-            return {"output": inputs, **inputs}
+            return {"error": f"No executor registered for '{node.executor_id}' "
+                             f"(node {node.id}, type {node.type})"}
 
         # Apply retry logic
         last_error = None
@@ -1654,32 +1633,38 @@ def legacy_workflow_to_composition(wf: Workflow) -> WorkflowComposition:
         target = e.target or e.to or edge_extra.get("to") or ""
         if not source and target:
             source = _infer_previous_node_id(node_order, target)
+        meta = e.meta or {}
+        source_handle = meta.get("source_port") or edge_extra.get("sourceHandle") or edge_extra.get("source_port")
+        target_handle = meta.get("target_port") or edge_extra.get("targetHandle") or edge_extra.get("target_port")
         ei = EdgeInstance(
             id=e.id,
             source_node_id=source,
-            source_port=(
-                e.meta.get("source_port")
-                if e.meta and e.meta.get("source_port")
-                else _default_source_port(normalized_types.get(source, ""))
-            ),
+            source_port=source_handle or _default_source_port(normalized_types.get(source, "")),
             target_node_id=target,
-            target_port=(
-                e.meta.get("target_port")
-                if e.meta and e.meta.get("target_port")
-                else _default_target_port(normalized_types.get(target, ""))
-            ),
+            target_port=target_handle or _default_target_port(normalized_types.get(target, "")),
             label=e.label or "",
             metadata=e.meta or {},
         )
         edge_instances.append(ei)
 
+    extra = getattr(wf, "model_extra", None) or {}
+    raw_subgraphs = getattr(wf, "subgraphs", None) or extra.get("subgraphs") or {}
+    if isinstance(raw_subgraphs, list):
+        raw_subgraphs = {sg.get("id"): sg for sg in raw_subgraphs if isinstance(sg, dict)}
+    subgraphs = {
+        sg_id: sg if isinstance(sg, Subgraph) else Subgraph.model_validate(sg)
+        for sg_id, sg in raw_subgraphs.items()
+        if sg_id
+    }
+    execution_options = {"stop_on_failure": True, **(getattr(wf, "execution_options", None) or extra.get("execution_options") or {})}
     return WorkflowComposition(
         id=wf.id,
         name=wf.name,
         description=wf.description or "",
         nodes=node_instances,
         edges=edge_instances,
-        execution_options={"stop_on_failure": True},
+        subgraphs=subgraphs,
+        execution_options=execution_options,
     )
 
 
@@ -1756,8 +1741,10 @@ def _normalize_node_type(node_type: str, config: Dict[str, Any]) -> str:
         return "control.wait"
     if node_type in {"dk://templates/code/string-extract/youtube-ids", "code.string_extract.youtube_ids"}:
         return "code.youtube_id_extract"
-    if node_type in {"dom_action", "domAction", "DomAction"}:
+    if node_type in {"dom_action", "domAction", "DomAction", "dom", "dom_sequence"}:
         return "dom.sequence"
+    if node_type in {"molecule", "subgraph", "subgraphInvoke", "subgraph_invoke"}:
+        return "subgraph.invoke"
     if node_type in {"dk://templates/dom/gemini/deep-research", "dom.gemini.deep-research"}:
         return "dom.gemini.deep_research"
     if node_type in {"dk://templates/dom/perplexity/pro-search", "dom.perplexity.pro-search"}:
@@ -1799,44 +1786,44 @@ def _normalize_node_config(node_type: str, config: Dict[str, Any]) -> Dict[str, 
             "directory": config.get("directory", config.get("output_dir", "data/outputs")),
             "path_key": config.get("path_key", config.get("filename", "output")),
         }
-    if node_type == "dom.gemini.deep_research":
-        mode = config.get("research_depth", config.get("mode", "balanced"))
-        return {
-            "provider": "gemini",
-            "mode": mode,
-            "timeout_ms": config.get("timeout_ms", config.get("timeout", 600000)),
-            "dom_action_sequence": config.get(
-                "dom_action_sequence",
-                DEFAULT_DOM_SEQUENCES["dom.gemini.deep_research"],
-            ),
-        }
-    if node_type == "dom.perplexity.pro_search":
-        return {
-            "provider": "perplexity",
-            "focus": config.get("focus", "web"),
-            "timeout_ms": config.get("timeout_ms", config.get("timeout", 300000)),
-            "dom_action_sequence": config.get(
-                "dom_action_sequence",
-                DEFAULT_DOM_SEQUENCES["dom.perplexity.pro_search"],
-            ),
-        }
-    if node_type == "dom.sequence":
-        seq = config.get("dom_action_sequence", config.get("sequence"))
-        if seq:
-            return {"dom_action_sequence": seq, "timeout_ms": config.get("timeout_ms", config.get("timeout", 30000))}
-        action = config.get("action", "click")
-        selector = config.get("selector_key", config.get("selector", config.get("target", "")))
-        target_url = config.get("url", config.get("target_url", config.get("value", "")) if action == "goto" else "")
-        seq = []
-        if target_url and action == "goto":
-            seq.append({"action": "goto", "target": target_url})
+    if node_type in DOM_ALIAS_TYPES:
+        base = _alias_molecule_config(node_type, config.get("params") or {}) or {}
+        out = _dom_passthrough(config)
+        out["dom_action_sequence"] = config.get("dom_action_sequence") or base.get("dom_action_sequence", [])
+        for key, value in base.items():
+            if key != "dom_action_sequence" and value not in (None, ""):
+                out.setdefault(key, value)
+        if node_type == "dom.gemini.deep_research":
+            out.update({"provider": "gemini", "mode": config.get("research_depth", config.get("mode", "balanced"))})
+            out.setdefault("timeout_ms", config.get("timeout", 600000))
         else:
-            # if user set url separately with another action, include goto first if url present and not already in seq
-            maybe_url = config.get("url") or config.get("target_url")
-            if maybe_url:
-                seq.append({"action": "goto", "target": maybe_url})
-            seq.append({"action": action, "target": selector, "value": config.get("value", ""), "fallback_targets": config.get("fallback_targets", [])})
-        return {"dom_action_sequence": seq, "timeout_ms": config.get("timeout_ms", config.get("timeout", 30000))}
+            out.update({"provider": "perplexity", "focus": config.get("focus", "web")})
+            out.setdefault("timeout_ms", config.get("timeout", 300000))
+        return out
+    if node_type == "dom.sequence":
+        out = _dom_passthrough(config)
+        seq = config.get("dom_action_sequence") or config.get("sequence") or config.get("steps")
+        if not seq and isinstance(config.get("actions"), list) and config["actions"]:
+            # Older editor dialog: [{selector, actionType, value, delay, timingOverride}]
+            seq = [dom_engine.normalize_step(a) for a in config["actions"] if isinstance(a, dict)]
+            url = config.get("url") or config.get("target_url")
+            if url and not any(step.get("action") == "goto" for step in seq):
+                seq.insert(0, {"action": "goto", "target": url})
+        if not seq and (config.get("action") or config.get("selector") or config.get("selector_key")):
+            # Single-action node (Chrome extension recorder, older templates)
+            single = dom_engine.normalize_step({k: config[k] for k in (
+                "action", "selector", "selector_key", "target", "value", "value_source",
+                "fallback_targets", "fallback_selectors", "key", "files", "save_as",
+            ) if k in config})
+            seq = []
+            url = config.get("url") or config.get("target_url")
+            if single.get("action") == "goto":
+                single.setdefault("target", url or config.get("value", ""))
+            elif url:
+                seq.append({"action": "goto", "target": url})
+            seq.append(single)
+        out["dom_action_sequence"] = [dom_engine.normalize_step(step) for step in (seq or [])]
+        return out
     if node_type == "llm.chat":
         provider_type = str(config.get("provider_type", config.get("provider", "gemini")))
         provider_map = {
@@ -1852,6 +1839,21 @@ def _normalize_node_config(node_type: str, config: Dict[str, Any]) -> Dict[str, 
     if node_type == "code.youtube_id_extract":
         return {"extract_all": config.get("extract_all", True)}
     return dict(config)
+
+
+DOM_PASSTHROUGH_KEYS = (
+    "session", "auth_profile", "headless", "storage_state_path", "user_data_dir",
+    "browser_timeout_ms", "user_agent", "viewport", "params", "retries",
+    "dom_action_delay_ms", "ignore_dom_blockers",
+)
+
+
+def _dom_passthrough(config: Dict[str, Any]) -> Dict[str, Any]:
+    out = {k: config[k] for k in DOM_PASSTHROUGH_KEYS if config.get(k) not in (None, "")}
+    timeout = config.get("timeout_ms", config.get("timeout"))
+    if timeout is not None:
+        out["timeout_ms"] = timeout
+    return out
 
 
 def _literal_inputs_for_type(node_type: str, config: Dict[str, Any]) -> Dict[str, Any]:

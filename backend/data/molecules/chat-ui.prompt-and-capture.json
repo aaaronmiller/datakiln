@@ -1,0 +1,118 @@
+{
+  "id": "chat-ui.prompt-and-capture",
+  "version": "1.0.0",
+  "label": "Chat UI: prompt and capture",
+  "description": "Generic chat page: open url, type the prompt, submit, wait for the busy indicator to clear and capture the last answer. Every selector is a param, so it fits any chat UI.",
+  "tags": [
+    "chat-ui",
+    "generic"
+  ],
+  "params": [
+    {
+      "name": "url",
+      "label": "Page URL",
+      "type": "string"
+    },
+    {
+      "name": "input_selector",
+      "label": "Prompt box selector",
+      "type": "string"
+    },
+    {
+      "name": "submit_selector",
+      "label": "Send button selector",
+      "type": "string"
+    },
+    {
+      "name": "response_selector",
+      "label": "Answer selector",
+      "type": "string"
+    },
+    {
+      "name": "busy_selector",
+      "label": "Busy indicator selector",
+      "type": "string",
+      "default": "",
+      "required": false
+    },
+    {
+      "name": "auth_profile",
+      "label": "Session profile",
+      "type": "string",
+      "default": "",
+      "required": false
+    },
+    {
+      "name": "answer_timeout_ms",
+      "label": "Answer timeout (ms)",
+      "type": "number",
+      "default": 180000
+    }
+  ],
+  "input_ports": [
+    {
+      "name": "prompt",
+      "label": "Prompt",
+      "data_type": "string",
+      "direction": "input",
+      "internal_node_id": "run",
+      "internal_port": "query"
+    }
+  ],
+  "output_ports": [
+    {
+      "name": "result",
+      "label": "Answer",
+      "data_type": "string",
+      "direction": "output",
+      "internal_node_id": "run",
+      "internal_port": "result"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "run",
+      "type": "dom.sequence",
+      "label": "Prompt and capture",
+      "config": {
+        "auth_profile": "{{params.auth_profile}}",
+        "timeout_ms": "{{params.answer_timeout_ms}}",
+        "dom_action_sequence": [
+          {
+            "action": "goto",
+            "target": "{{params.url}}"
+          },
+          {
+            "action": "fill",
+            "target": "{{params.input_selector}}",
+            "value": "{{inputs.query}}"
+          },
+          {
+            "action": "click",
+            "target": "{{params.submit_selector}}"
+          },
+          {
+            "action": "wait",
+            "target": "{{params.busy_selector}}",
+            "until": "hidden",
+            "timeout_ms": "{{params.answer_timeout_ms}}",
+            "optional": true,
+            "delay_before_ms": 1500
+          },
+          {
+            "action": "wait",
+            "target": "{{params.response_selector}}",
+            "until": "visible",
+            "timeout_ms": "{{params.answer_timeout_ms}}"
+          },
+          {
+            "action": "capture",
+            "target": "{{params.response_selector}}",
+            "save_as": "answer"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": []
+}

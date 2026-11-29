@@ -55,6 +55,14 @@ class Workflow(BaseModel):
     metadata: Optional[WorkflowMetadata] = None
     nodes: List[Node] = Field(default_factory=list)
     edges: List[Edge] = Field(default_factory=list)
+    subgraphs: Dict[str, Any] = Field(
+        default_factory=dict,
+        description="Inline molecules (Subgraph JSON) keyed by id; library molecules need not be listed",
+    )
+    execution_options: Dict[str, Any] = Field(
+        default_factory=dict,
+        description="Saved run options, e.g. {'mode': 'live', 'headless': false, 'auth_profile': 'ebay'}",
+    )
 
     @property
     def nodeCount(self) -> int:

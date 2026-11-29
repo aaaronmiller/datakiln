@@ -86,7 +86,8 @@ class WorkflowService:
         execution_options: Optional[Dict[str, Any]] = None,
         validate_workflow: bool = True,
         enable_optimization: bool = True,
-        optimization_level: OptimizationLevel = OptimizationLevel.STANDARD
+        optimization_level: OptimizationLevel = OptimizationLevel.STANDARD,
+        run_id: Optional[str] = None,
     ) -> Tuple[str, Dict[str, Any]]:
         """
         Executes a workflow with enhanced monitoring and optional optimization, returns run ID and execution summary.
@@ -101,7 +102,7 @@ class WorkflowService:
         Returns:
             Tuple of (run_id, execution_summary)
         """
-        run_id = str(uuid.uuid4())
+        run_id = run_id or str(uuid.uuid4())
 
         # Validate workflow if requested
         if validate_workflow:
@@ -127,7 +128,7 @@ class WorkflowService:
             logger.warning(f"Failed to persist runs: {e}")
 
         # Set up event queue for SSE streaming
-        event_queue = asyncio.Queue()
+        event_queue = self.event_queues.get(run_id) or asyncio.Queue()
         self.event_queues[run_id] = event_queue
 
         # Add event callback to DAG executor
@@ -160,7 +161,11 @@ class WorkflowService:
             workflow_dict = self._workflow_to_dict(workflow)
 
             # Apply query optimization if enabled
-            if enable_optimization:
+            if enable_optimization and self._has_side_effect_nodes(workflow):
+                # Dead-code elimination and reordering are only safe for pure
+                # data graphs; a browser step, file export or model call must run.
+                logger.info("Skipping query optimization: workflow has side-effecting nodes")
+            elif enable_optimization:
                 try:
                     logger.info(f"Applying query optimization (level: {optimization_level.value})")
                     optimization_plan = await self.query_optimizer.optimize_query_graph(
@@ -193,7 +198,10 @@ class WorkflowService:
             self.dag_executor.add_event_callback(event_callback)
 
             # Execute workflow using schema-driven DAG executor
-            execution_result = await self.dag_executor.execute_workflow(workflow, context)
+            try:
+                execution_result = await self.dag_executor.execute_workflow(workflow, context)
+            finally:
+                self.dag_executor.remove_event_callback(event_callback)
             node_results = execution_result.get("node_results") or execution_result.get("results") or {}
             node_results = self._normalize_node_result_errors(node_results)
             self._emit_legacy_node_finished_events(execution_result, node_results)
@@ -247,6 +255,8 @@ class WorkflowService:
                 "completed_at": run.completed_at.isoformat(),
                 "execution_time": run.execution_time,
                 "success": execution_result.get("success", False),
+                "mode": execution_result.get("mode"),
+                "error": execution_result.get("error"),
                 "execution_id": execution_result.get("execution_id"),
                 "node_count": len(run.node_results),
                 "node_results": run.node_results,
@@ -519,6 +529,15 @@ class WorkflowService:
             "warnings": warnings
         }
 
+    SIDE_EFFECT_NODE_PREFIXES = ("dom", "export", "provider", "prompt", "llm", "subgraph", "molecule")
+
+    def _has_side_effect_nodes(self, workflow: Workflow) -> bool:
+        for node in workflow.nodes:
+            node_type = str(node.type or "")
+            if node_type.startswith(self.SIDE_EFFECT_NODE_PREFIXES) or node_type.startswith("dk://templates/dom"):
+                return True
+        return False
+
     def _prepare_execution_context(self, execution_options: Dict[str, Any]) -> Dict[str, Any]:
         """Prepare execution context with all necessary services and options"""
         return {
@@ -526,7 +545,6 @@ class WorkflowService:
             "provider_manager": self.provider_manager,
             "execution_options": execution_options,
             "timestamp": datetime.now().isoformat(),
-            # TODO: Add page/browser context for dom_action nodes
             # TODO: Add caching layer for performance
             # TODO: Add monitoring and metrics collection
         }

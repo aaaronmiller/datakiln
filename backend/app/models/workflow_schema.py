@@ -327,6 +327,17 @@ class BoundaryPort(BaseModel):
     default_value: Optional[DkValue] = None
 
 
+class SubgraphParam(BaseModel):
+    """A named, typed parameter of a molecule (``{{params.<name>}}`` inside it)."""
+
+    name: PortName
+    label: str = ""
+    description: str = ""
+    type: Literal["string", "number", "boolean", "json", "secret_ref"] = "string"
+    default: Optional[Any] = None
+    required: bool = True
+
+
 class Subgraph(BaseModel):
     """
     MOLECULAR — a reusable sub-workflow composed of atomic nodes and
@@ -343,12 +354,19 @@ class Subgraph(BaseModel):
     input_ports: List[BoundaryPort] = Field(default_factory=list)
     output_ports: List[BoundaryPort] = Field(default_factory=list)
 
+    # ── Parameters (molecule settings, referenced as {{params.<name>}}) ────
+    params: List[SubgraphParam] = Field(default_factory=list)
+
     # ── Internal graph ─────────────────────────────────────────────────────
     nodes: List[NodeInstance] = Field(default_factory=list)
     edges: List[EdgeInstance] = Field(default_factory=list)
 
     # ── Metadata ───────────────────────────────────────────────────────────
     tags: List[str] = Field(default_factory=list)
+    aliases: List[str] = Field(
+        default_factory=list,
+        description="Older node types that resolve to this molecule "
+                    "(e.g. 'dom.gemini.deep_research').")
     author: str = "datakiln"
     created_at: str = Field(default_factory=lambda: datetime.utcnow().isoformat() + "Z")
 
@@ -371,7 +389,8 @@ class SubgraphInvocation(NodeInstance):
     plan time, connecting boundary ports.
     """
 
-    subgraph_ref: str = Field(..., description="Subgraph ID to invoke")
+    subgraph_ref: str = Field("", description="Subgraph ID to invoke "
+                              "(config.subgraph_id is accepted too)")
 
 
 # ╔══════════════════════════════════════════════════════════════════════════════╗
@@ -746,8 +765,16 @@ BUILTIN_NODE_DEFS: Dict[str, NodeDef] = {
         type="dom.sequence",
         category=NodeCategory.DOM_ACTION,
         label="DOM Sequence",
-        description="Execute a predefined sequence of DOM actions (goto, click, fill, extract) without an LLM agent",
+        description=(
+            "Run an ordered list of browser steps (goto, click, fill, type, press, select, "
+            "check, uncheck, hover, upload, wait, capture, screenshot, assert, scroll) against "
+            "any site. Inputs are reachable as {{inputs.<port>.<path>}}; every save_as becomes "
+            "a named output."
+        ),
         executor="dom.sequence",
+        dynamic_inputs=True,
+        dynamic_outputs=True,
+        max_retries=0,
         input_ports=[
             Port(name="input", label="Input", data_type=DataType.ANY, direction=PortDirection.INPUT, required=False),
             Port(name="url", label="URL", data_type=DataType.STRING, direction=PortDirection.INPUT, required=False),
@@ -756,18 +783,48 @@ BUILTIN_NODE_DEFS: Dict[str, NodeDef] = {
         output_ports=[
             Port(name="result", label="Result", data_type=DataType.STRING, direction=PortDirection.OUTPUT),
             Port(name="actions", label="Actions", data_type=DataType.ANY, direction=PortDirection.OUTPUT),
+            Port(name="outputs", label="Saved values", data_type=DataType.ANY, direction=PortDirection.OUTPUT),
         ],
         config_schema={
             "type": "object",
             "properties": {
-                "dom_action_sequence": {"type": "array", "items": {"type": "object"}},
-                "action": {"type": "string", "enum": ["click", "fill", "goto", "extract", "waitForVisible", "copy"]},
-                "selector_key": {"type": "string"},
-                "selector": {"type": "string"},
-                "value": {"type": "string"},
-                "url": {"type": "string"},
-                "timeout_ms": {"type": "integer", "default": 30000}
-            }
+                "dom_action_sequence": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "action": {"type": "string", "enum": [
+                                "goto", "click", "fill", "type", "press", "select", "check", "uncheck",
+                                "hover", "upload", "wait", "capture", "screenshot", "assert", "scroll", "copy",
+                            ]},
+                            "target": {"type": "string"},
+                            "fallback_targets": {"type": "array", "items": {"type": "string"}},
+                            "value": {},
+                            "files": {},
+                            "key": {"type": "string"},
+                            "until": {"type": "string", "enum": [
+                                "visible", "hidden", "attached", "detached", "url", "load",
+                                "domcontentloaded", "networkidle", "text", "timeout",
+                            ]},
+                            "match": {"type": "string"},
+                            "mode": {"type": "string", "enum": ["text", "html", "value", "attr", "url", "count"]},
+                            "attr": {"type": "string"},
+                            "save_as": {"type": "string"},
+                            "timeout_ms": {"type": "integer"},
+                            "optional": {"type": "boolean"},
+                            "delay_before_ms": {"type": "integer"},
+                            "delay_after_ms": {"type": "integer"},
+                        },
+                        "required": ["action"],
+                    },
+                },
+                "session": {"type": "string", "default": "default"},
+                "auth_profile": {"type": "string"},
+                "headless": {"type": "boolean"},
+                "params": {"type": "object"},
+                "timeout_ms": {"type": "integer", "default": 30000},
+                "retries": {"type": "integer", "default": 0},
+            },
         },
         tags=["dom", "scripting", "automation"],
     ),

@@ -196,3 +196,8 @@ extension_data.json
 # runtime outputs
 data/outputs/
 backend/data/research_reports/
+
+# Signed-in browser sessions and files to upload (never commit)
+backend/data/auth/
+backend/data/uploads/
+backend/data/outputs/screenshots/

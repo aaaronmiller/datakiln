@@ -107,4 +107,5 @@ class TestNormalization:
         seq = cfg["dom_action_sequence"]
         assert seq[0] == {"action": "goto", "target": "https://example.com"}
         assert seq[1]["action"] == "click"
-        assert seq[1]["target"] == "submit_button"
+        # selector_key names a selector-registry entry, resolved at run time
+        assert seq[1]["target"] == "@submit_button"

@@ -1,0 +1,85 @@
+{
+  "id": "chat-ui.perplexity-search",
+  "version": "1.0.0",
+  "label": "Perplexity search",
+  "description": "Submit a query to Perplexity in the browser and capture the answer page.",
+  "aliases": [
+    "dom.perplexity.pro_search"
+  ],
+  "tags": [
+    "chat-ui",
+    "perplexity"
+  ],
+  "params": [
+    {
+      "name": "url",
+      "label": "Perplexity URL",
+      "type": "string",
+      "default": "https://www.perplexity.ai"
+    }
+  ],
+  "input_ports": [
+    {
+      "name": "query",
+      "label": "Query",
+      "data_type": "string",
+      "direction": "input",
+      "internal_node_id": "run",
+      "internal_port": "query"
+    }
+  ],
+  "output_ports": [
+    {
+      "name": "result",
+      "label": "Answer",
+      "data_type": "string",
+      "direction": "output",
+      "internal_node_id": "run",
+      "internal_port": "result"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "run",
+      "type": "dom.sequence",
+      "label": "Perplexity search",
+      "config": {
+        "timeout_ms": 300000,
+        "dom_action_sequence": [
+          {
+            "action": "goto",
+            "target": "{{params.url}}"
+          },
+          {
+            "action": "fill",
+            "target": "[contenteditable='true']",
+            "fallback_targets": [
+              "[role='textbox']",
+              "[data-lexical-editor='true']",
+              "textarea"
+            ],
+            "value": "{{inputs.query}}"
+          },
+          {
+            "action": "click",
+            "target": "button[aria-label*='Submit']",
+            "fallback_targets": [
+              "button[aria-label*='Send']",
+              "button[data-testid='send-button']",
+              "button:has-text('Ask')"
+            ]
+          },
+          {
+            "action": "capture",
+            "target": "main",
+            "fallback_targets": [
+              "body"
+            ],
+            "save_as": "answer"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": []
+}

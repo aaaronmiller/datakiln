@@ -59,8 +59,22 @@ async def main(url: str, out_path: Path, timeout: int, headed: bool):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Capture Playwright storage state for authenticated workflows")
     parser.add_argument("--url", required=True, help="URL to open for login (e.g., https://gemini.google.com/app)")
-    parser.add_argument("--out", required=True, help="Output path for storage_state JSON")
+    parser.add_argument("--out", help="Output path for storage_state JSON")
+    parser.add_argument(
+        "--profile",
+        help="Save as a named auth profile (backend/data/auth/<profile>.storage.json) "
+             "that workflows select with auth_profile",
+    )
     parser.add_argument("--timeout", type=int, default=300, help="Seconds to wait before auto-saving (default 300)")
     parser.add_argument("--headless", action="store_true", help="Run headless (not useful for manual login)")
     args = parser.parse_args()
-    asyncio.run(main(args.url, Path(args.out), args.timeout, not args.headless))
+    if args.profile:
+        if not all(ch.isalnum() or ch in "_.-" for ch in args.profile):
+            parser.error("--profile may contain only letters, digits, '.', '_' and '-'")
+        out = Path(__file__).resolve().parents[1] / "backend" / "data" / "auth" / f"{args.profile}.storage.json"
+        out.parent.mkdir(parents=True, exist_ok=True)
+    elif args.out:
+        out = Path(args.out)
+    else:
+        parser.error("give --profile NAME or --out PATH")
+    asyncio.run(main(args.url, out, args.timeout, not args.headless))
