@@ -21,6 +21,8 @@ from dag_executor import (
     _normalize_node_type,
 )
 
+pytestmark = pytest.mark.integration
+
 FIXTURE = Path(__file__).parent / "fixtures" / "dQw4w9WgXcQ_transcript.json"
 VIDEO_URL = "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
 

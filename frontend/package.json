@@ -59,6 +59,7 @@
     "@typescript-eslint/eslint-plugin": "^8.61.1",
     "@typescript-eslint/parser": "^8.61.1",
     "@vitejs/plugin-react": "^6.0.2",
+    "@vitest/coverage-v8": "4.1.9",
     "@vitest/ui": "^4.1.9",
     "autoprefixer": "^10.4.16",
     "eslint": "^9.39.4",
