@@ -1,0 +1,115 @@
+{
+  "id": "listing-post",
+  "name": "Post a listing (form site)",
+  "description": "Fill a multi-page listing form from a record, attach photos, publish and capture the listing link.",
+  "execution_options": {
+    "mode": "live"
+  },
+  "nodes": [
+    {
+      "id": "listing",
+      "name": "Listing record",
+      "type": "dataSource",
+      "data": {
+        "source_type": "mock",
+        "mock_data": "{\"category\": \"furniture\", \"title\": \"Oak desk\", \"price\": \"120\", \"body\": \"Solid oak desk, light wear.\", \"photos\": [\"desk-1.jpg\", \"desk-2.jpg\"]}"
+      }
+    },
+    {
+      "id": "fill",
+      "name": "Fill listing form",
+      "type": "dom.sequence",
+      "data": {
+        "session": "site",
+        "dom_action_sequence": [
+          {
+            "action": "goto",
+            "target": "{{params.form_url}}"
+          },
+          {
+            "action": "select",
+            "target": "select[name=category]",
+            "value": "{{inputs.input.category}}"
+          },
+          {
+            "action": "fill",
+            "target": "#title",
+            "value": "{{inputs.input.title}}"
+          },
+          {
+            "action": "fill",
+            "target": "#price",
+            "value": "{{inputs.input.price}}"
+          },
+          {
+            "action": "fill",
+            "target": "#body",
+            "value": "{{inputs.input.body}}"
+          },
+          {
+            "action": "upload",
+            "target": "input[type=file]",
+            "files": "{{inputs.input.photos}}"
+          },
+          {
+            "action": "click",
+            "target": "button.continue"
+          },
+          {
+            "action": "wait",
+            "until": "url",
+            "match": "*/post/review"
+          }
+        ],
+        "params": {
+          "form_url": "https://listings.example/post"
+        }
+      }
+    },
+    {
+      "id": "publish",
+      "name": "Publish and capture link",
+      "type": "dom.sequence",
+      "data": {
+        "session": "site",
+        "dom_action_sequence": [
+          {
+            "action": "assert",
+            "target": "h1",
+            "value": "Review your listing"
+          },
+          {
+            "action": "click",
+            "target": "button.publish"
+          },
+          {
+            "action": "wait",
+            "until": "url",
+            "match": "regex:/confirm/\\d+$"
+          },
+          {
+            "action": "capture",
+            "target": "a.listing-link",
+            "mode": "attr",
+            "attr": "href",
+            "save_as": "listing_url"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "source": "listing",
+      "target": "fill"
+    },
+    {
+      "id": "e2",
+      "source": "fill",
+      "target": "publish",
+      "sourceHandle": "result",
+      "targetHandle": "input"
+    }
+  ]
+}

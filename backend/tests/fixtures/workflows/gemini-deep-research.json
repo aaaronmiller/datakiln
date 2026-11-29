@@ -1,0 +1,38 @@
+{
+  "id": "gemini-deep-research",
+  "name": "Gemini Deep Research",
+  "description": "Send a research question to Gemini Deep Research through the browser and keep the report.",
+  "execution_options": {
+    "mode": "live"
+  },
+  "nodes": [
+    {
+      "id": "question",
+      "name": "Question",
+      "type": "dataSource",
+      "data": {
+        "source_type": "mock",
+        "mock_data": "How do workflow builders model reusable browser steps?"
+      }
+    },
+    {
+      "id": "research",
+      "name": "Deep Research",
+      "type": "subgraph.invoke",
+      "data": {
+        "subgraph_id": "chat-ui.gemini-deep-research",
+        "params": {
+          "auth_profile": ""
+        }
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "source": "question",
+      "target": "research",
+      "targetHandle": "query"
+    }
+  ]
+}

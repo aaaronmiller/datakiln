@@ -1,0 +1,105 @@
+{
+  "id": "chat-ui.gemini-deep-research",
+  "version": "1.0.0",
+  "label": "Gemini Deep Research",
+  "description": "Open Gemini in the browser, switch to Deep Research, submit the query, start the research and capture the report. Needs a signed-in Google session (auth_profile).",
+  "aliases": [
+    "dom.gemini.deep_research"
+  ],
+  "tags": [
+    "chat-ui",
+    "gemini",
+    "deep-research"
+  ],
+  "params": [
+    {
+      "name": "url",
+      "label": "Gemini URL",
+      "type": "string",
+      "default": "https://gemini.google.com/app"
+    },
+    {
+      "name": "auth_profile",
+      "label": "Session profile",
+      "type": "string",
+      "default": "google",
+      "required": false
+    }
+  ],
+  "input_ports": [
+    {
+      "name": "query",
+      "label": "Query",
+      "data_type": "string",
+      "direction": "input",
+      "internal_node_id": "run",
+      "internal_port": "query"
+    }
+  ],
+  "output_ports": [
+    {
+      "name": "result",
+      "label": "Report",
+      "data_type": "string",
+      "direction": "output",
+      "internal_node_id": "run",
+      "internal_port": "result"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "run",
+      "type": "dom.sequence",
+      "label": "Gemini Deep Research",
+      "config": {
+        "auth_profile": "{{params.auth_profile}}",
+        "timeout_ms": 600000,
+        "dom_action_sequence": [
+          {
+            "action": "goto",
+            "target": "{{params.url}}"
+          },
+          {
+            "action": "click",
+            "target": "div.label:has-text('Deep Research')",
+            "optional": true
+          },
+          {
+            "action": "fill",
+            "target": "rich-textarea [contenteditable='true']",
+            "fallback_targets": [
+              "[contenteditable='true']",
+              "[role='textbox']"
+            ],
+            "value": "{{inputs.query}}"
+          },
+          {
+            "action": "click",
+            "target": "button[aria-label*='Send']",
+            "fallback_targets": [
+              "mat-icon[fonticon='send']",
+              "button:has(mat-icon[fonticon='send'])"
+            ]
+          },
+          {
+            "action": "click",
+            "target": "span.mdc-button__label:has-text('Start research')",
+            "optional": true,
+            "delay_after_ms": 8000
+          },
+          {
+            "action": "capture",
+            "target": "div[data-message-author-role='model']",
+            "fallback_targets": [
+              ".response-content",
+              "main",
+              "body"
+            ],
+            "save_as": "report"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": []
+}

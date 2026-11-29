@@ -264,6 +264,9 @@ def update_workflow_metadata(
         raise HTTPException(status_code=404, detail="Workflow not found")
     return {"message": "Metadata updated successfully"}
 
+_BACKGROUND_RUNS: set = set()
+
+
 @router.post("/workflows/execute", response_model=WorkflowExecutionResponse)
 async def execute_workflow(
     request: WorkflowExecutionRequest,
@@ -293,10 +296,33 @@ async def execute_workflow(
         }
         optimization_level = optimization_level_map.get(request.optimization_level, OptimizationLevel.STANDARD)
 
+        options = dict(request.execution_options or {})
+        if options.get("background"):
+            # Return at once; progress streams on /runs/{run_id}/stream.
+            run_id = str(uuid.uuid4())
+            workflow_service.event_queues[run_id] = asyncio.Queue()
+            task = asyncio.create_task(workflow_service.execute_workflow(
+                workflow=workflow,
+                execution_options=options,
+                validate_workflow=request.validate_workflow,
+                enable_optimization=request.enable_optimization,
+                optimization_level=optimization_level,
+                run_id=run_id,
+            ))
+            _BACKGROUND_RUNS.add(task)
+            task.add_done_callback(_BACKGROUND_RUNS.discard)
+            return WorkflowExecutionResponse(
+                run_id=run_id,
+                workflow_id=workflow.id or "unknown",
+                status="running",
+                started_at=datetime.now().isoformat(),
+                execution_summary={"run_id": run_id, "status": "running", "mode": options.get("mode", "dry_run")},
+            )
+
         # Execute workflow with enhanced options
         run_id, execution_summary = await workflow_service.execute_workflow(
             workflow=workflow,
-            execution_options=request.execution_options,
+            execution_options=options,
             validate_workflow=request.validate_workflow,
             enable_optimization=request.enable_optimization,
             optimization_level=optimization_level

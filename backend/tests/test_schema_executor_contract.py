@@ -3,6 +3,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from app.models.workflow import Edge, Node, Workflow
 from app.models.workflow_schema import ExecutableNode
@@ -35,7 +36,7 @@ class FakePage:
         self.url = url
         self.actions = []
 
-    async def goto(self, target, wait_until="domcontentloaded"):
+    async def goto(self, target, wait_until="domcontentloaded", timeout=0):
         self.actions.append(("goto", target, wait_until))
         self.url = target
 
@@ -197,22 +198,26 @@ def test_dom_sequence_reports_cloudflare_challenge_without_retry_loop():
 
 
 def test_dom_sequence_tracks_supplied_authenticated_page_metadata():
+    from fake_browser import FakeBrowserPage, FakeElement
+
     node = ExecutableNode(
         id="auth-page",
         type="dom.test",
         config={
             "dom_action_sequence": [
+                {"action": "goto", "target": "https://app.example/"},
                 {"action": "fill", "target": "[contenteditable='true']", "value": "hello"},
             ]
         },
     )
-    page = FakePage(title="Ready", body="Application ready")
+    page = FakeBrowserPage({"https://app.example/": lambda: {
+        "title": "Ready", "elements": {"[contenteditable='true']": FakeElement()}}})
 
     result = run(execute_dom_sequence(node, {}, {"page": page, "dom_action_delay_ms": 0}))
 
-    assert result["error"] is None if "error" in result else True
+    assert "error" not in result
     assert result["metadata"]["auth_state"] == "supplied_page"
-    assert ("fill", "[contenteditable='true']", "hello") in page.actions
+    assert ("fill", "[contenteditable='true']", "hello") in page.log
 
 
 def test_code_template_extracts_youtube_ids_without_arbitrary_exec():

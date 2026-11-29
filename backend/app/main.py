@@ -14,6 +14,7 @@ from .services.research_service import initialize_research_service, shutdown_res
 # Import API routers
 from .api.v1.endpoints import dashboard, workflows, results, artifacts, extension, selectors, custom_nodes, settings
 from .api.v1.endpoints import research
+from .api.v1.endpoints import molecules
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -78,6 +79,7 @@ app.include_router(selectors.router, prefix="/api/v1/selectors", tags=["selector
 app.include_router(research.router, prefix="/api/v1/research", tags=["research"])
 app.include_router(custom_nodes.router, prefix="/api/v1/custom-nodes", tags=["custom_nodes"])
 app.include_router(settings.router, prefix="/api/v1", tags=["settings"])
+app.include_router(molecules.router, prefix="/api/v1", tags=["molecules"])
 
 # Pydantic models for request/response
 class QueryGraphRequest(BaseModel):

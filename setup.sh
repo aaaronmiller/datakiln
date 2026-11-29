@@ -141,7 +141,7 @@ start_services() {
     echo "Starting backend server..."
     cd backend
     source venv/bin/activate
-    uvicorn main:app --host 0.0.0.0 --port 8000 --reload &
+    uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload &
     BACKEND_PID=$!
     cd ..
 
@@ -196,7 +196,7 @@ main() {
         start_services
     else
         echo "You can start the services manually:"
-        echo "  Backend: cd backend && source venv/bin/activate && uvicorn main:app --reload"
+        echo "  Backend: cd backend && source venv/bin/activate && uvicorn app.main:app --reload"
         echo "  Frontend: cd frontend && npm run dev"
     fi
 }

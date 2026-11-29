@@ -112,7 +112,7 @@ if /i "%start_services%"=="yes" goto :start_services
 
 echo.
 echo You can start the services manually:
-echo   Backend: cd backend ^&^& venv\Scripts\activate ^&^& uvicorn main:app --reload
+echo   Backend: cd backend ^&^& venv\Scripts\activate ^&^& uvicorn app.main:app --reload
 echo   Frontend: cd frontend ^&^& npm run dev
 goto :end
 
@@ -124,7 +124,7 @@ echo.
 REM Start backend in background
 echo Starting backend server...
 cd backend
-start /B cmd /c "call venv\Scripts\activate.bat && uvicorn main:app --host 0.0.0.0 --port 8000 --reload"
+start /B cmd /c "call venv\Scripts\activate.bat && uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
 cd ..
 
 REM Start frontend in background

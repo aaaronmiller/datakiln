@@ -1,0 +1,105 @@
+{
+  "id": "chat-ui.gemini-prompt",
+  "version": "1.0.0",
+  "label": "Gemini prompt (chat or Gem)",
+  "description": "Send one prompt to a Gemini chat page and capture the answer. Set url to a Gem's page to run the prompt through that Gem.",
+  "tags": [
+    "chat-ui",
+    "gemini",
+    "gem"
+  ],
+  "params": [
+    {
+      "name": "url",
+      "label": "Gemini or Gem URL",
+      "type": "string",
+      "default": "https://gemini.google.com/app"
+    },
+    {
+      "name": "auth_profile",
+      "label": "Session profile",
+      "type": "string",
+      "default": "google",
+      "required": false
+    },
+    {
+      "name": "answer_timeout_ms",
+      "label": "Answer timeout (ms)",
+      "type": "number",
+      "default": 180000
+    }
+  ],
+  "input_ports": [
+    {
+      "name": "prompt",
+      "label": "Prompt",
+      "data_type": "string",
+      "direction": "input",
+      "internal_node_id": "run",
+      "internal_port": "query"
+    }
+  ],
+  "output_ports": [
+    {
+      "name": "result",
+      "label": "Answer",
+      "data_type": "string",
+      "direction": "output",
+      "internal_node_id": "run",
+      "internal_port": "result"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "run",
+      "type": "dom.sequence",
+      "label": "Gemini prompt",
+      "config": {
+        "auth_profile": "{{params.auth_profile}}",
+        "timeout_ms": "{{params.answer_timeout_ms}}",
+        "dom_action_sequence": [
+          {
+            "action": "goto",
+            "target": "{{params.url}}"
+          },
+          {
+            "action": "fill",
+            "target": "rich-textarea [contenteditable='true']",
+            "fallback_targets": [
+              "[contenteditable='true']",
+              "[role='textbox']"
+            ],
+            "value": "{{inputs.query}}"
+          },
+          {
+            "action": "click",
+            "target": "button[aria-label*='Send']",
+            "fallback_targets": [
+              "mat-icon[fonticon='send']",
+              "button:has(mat-icon[fonticon='send'])"
+            ]
+          },
+          {
+            "action": "wait",
+            "target": "button[aria-label*='Stop']",
+            "until": "hidden",
+            "timeout_ms": "{{params.answer_timeout_ms}}",
+            "optional": true,
+            "delay_before_ms": 3000
+          },
+          {
+            "action": "capture",
+            "target": "div[data-message-author-role='model']",
+            "fallback_targets": [
+              ".response-content",
+              "main",
+              "body"
+            ],
+            "save_as": "answer"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": []
+}
