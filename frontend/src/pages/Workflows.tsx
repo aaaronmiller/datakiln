@@ -173,7 +173,7 @@ const Workflows: React.FC = () => {
         const txt = await execRes.text()
         throw new Error(`Execution failed: ${execRes.status} ${txt}`)
       }
-      const execData = await execRes.json()
+      await execRes.json()
 
       toast({
         title: "Success",
