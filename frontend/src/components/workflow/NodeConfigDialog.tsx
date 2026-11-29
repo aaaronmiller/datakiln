@@ -7,6 +7,9 @@ import { Label } from '../ui/label'
 import { Select } from '../ui/select'
 import { Slider } from '../ui/slider'
 import { Plus, Trash2, Settings } from 'lucide-react'
+import DomStepEditor from './DomStepEditor'
+import { DomStep, cleanStep, readDomSteps } from './domSteps'
+import { apiUrl } from '../../lib/api'
 
 interface InputPair {
   key: string
@@ -35,6 +38,36 @@ interface SelectorOption {
     wait_for_selector_timeout_ms: number
     action_timeout_ms: number
   }
+}
+
+interface MoleculeParamDef {
+  name: string
+  label?: string | null
+  description?: string | null
+  type: 'string' | 'number' | 'boolean' | 'json' | 'secret_ref'
+  default?: unknown
+  required?: boolean
+}
+
+interface MoleculeSummary {
+  id: string
+  label: string
+  description?: string | null
+  params: MoleculeParamDef[]
+  input_ports: string[]
+  output_ports: string[]
+}
+
+const paramToText = (value: unknown): string =>
+  value === undefined || value === null ? '' : typeof value === 'string' ? value : JSON.stringify(value)
+
+const textToParam = (text: string, type: MoleculeParamDef['type']): unknown => {
+  if (type === 'number') return text === '' ? undefined : Number(text)
+  if (type === 'boolean') return text === 'true'
+  if (type === 'json') {
+    try { return JSON.parse(text) } catch { return text }
+  }
+  return text
 }
 
 interface NodeConfigDialogProps {
@@ -69,6 +102,17 @@ const NodeConfigDialog: React.FC<NodeConfigDialogProps> = ({
 
   const [availableSelectors, setAvailableSelectors] = useState<SelectorOption[]>([])
 
+  // DOM step sequence (dom_action nodes)
+  const [domSteps, setDomSteps] = useState<DomStep[]>([])
+  const [session, setSession] = useState('')
+  const [authProfile, setAuthProfile] = useState('')
+  const [showBrowser, setShowBrowser] = useState(false)
+
+  // Molecule (subgraph) nodes
+  const [molecules, setMolecules] = useState<MoleculeSummary[]>([])
+  const [moleculeId, setMoleculeId] = useState('')
+  const [moleculeParams, setMoleculeParams] = useState<Record<string, string>>({})
+
   useEffect(() => {
     if (node?.data) {
       setNodeName(String(node.data.name || ''))
@@ -91,16 +135,30 @@ const NodeConfigDialog: React.FC<NodeConfigDialogProps> = ({
       setTemplateId(String(node.data.template_id || ''))
       setProviderType(String(node.data.provider_type || ''))
       setResearchDepth(String(node.data.research_depth || 'balanced'))
+
+      setDomSteps(readDomSteps(node.data as Record<string, unknown>))
+      setSession(String(node.data.session || ''))
+      setAuthProfile(String(node.data.auth_profile || ''))
+      setShowBrowser(node.data.headless === false)
+
+      setMoleculeId(String(node.data.subgraph_id || node.data.subgraph_ref || ''))
+      const params = (node.data.params || {}) as Record<string, unknown>
+      setMoleculeParams(Object.fromEntries(Object.entries(params).map(([k, v]) => [k, paramToText(v)])))
     }
   }, [node])
 
   useEffect(() => {
     const loadSelectors = async () => {
       try {
-        const response = await fetch('/api/v1/selectors/registry')
+        const response = await fetch(apiUrl('/api/v1/selectors/registry'))
         if (response.ok) {
           const data = await response.json()
-          setAvailableSelectors(data.selectors)
+          const raw = data?.selectors
+          if (Array.isArray(raw)) {
+            setAvailableSelectors(raw)
+          } else if (raw && typeof raw === 'object') {
+            setAvailableSelectors(Object.entries(raw as Record<string, Omit<SelectorOption, 'key'>>).map(([key, v]) => ({ ...v, key })))
+          }
         }
       } catch (error) {
         console.error('Failed to load selectors:', error)
@@ -110,6 +168,18 @@ const NodeConfigDialog: React.FC<NodeConfigDialogProps> = ({
       loadSelectors()
     }
   }, [open])
+
+  useEffect(() => {
+    if (!open || node?.type !== 'molecule') return
+    let cancelled = false
+    fetch(apiUrl('/api/v1/molecules'))
+      .then(r => (r.ok ? r.json() : []))
+      .then((list: MoleculeSummary[]) => { if (!cancelled) setMolecules(Array.isArray(list) ? list : []) })
+      .catch(() => { if (!cancelled) setMolecules([]) })
+    return () => { cancelled = true }
+  }, [open, node?.type])
+
+  const selectedMolecule = molecules.find(m => m.id === moleculeId)
 
   if (!node) return null
 
@@ -130,6 +200,23 @@ const NodeConfigDialog: React.FC<NodeConfigDialogProps> = ({
       data.research_depth = researchDepth
       // Provider node might use provider field for basic selection or provider_type for advanced
       data.provider = provider
+    } else if (node?.type === 'dom_action') {
+      data.dom_action_sequence = domSteps.map(cleanStep)
+      data.actions = undefined
+      data.session = session.trim() || undefined
+      data.auth_profile = authProfile.trim() || undefined
+      data.headless = showBrowser ? false : undefined
+      data.output = output
+    } else if (node?.type === 'molecule') {
+      const defs = selectedMolecule?.params || []
+      const params: Record<string, unknown> = {}
+      for (const [name, text] of Object.entries(moleculeParams)) {
+        if (text === '') continue
+        const def = defs.find(d => d.name === name)
+        params[name] = textToParam(text, def?.type || 'string')
+      }
+      data.subgraph_id = moleculeId
+      data.params = params
     } else {
       // ai_dom node default
       data.provider = provider
@@ -387,7 +474,7 @@ const NodeConfigDialog: React.FC<NodeConfigDialogProps> = ({
           </div>
 
           {/* Action Sequence List (Only for ai_dom or legacy types) */}
-          {(node?.type === 'ai_dom' || node?.type === 'dom_action') && (
+          {node?.type === 'ai_dom' && (
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <Label className="text-sm font-medium">Action Sequence</Label>
@@ -474,6 +561,70 @@ const NodeConfigDialog: React.FC<NodeConfigDialogProps> = ({
                   </div>
                 )}
               </div>
+            </div>
+          )}
+
+          {node?.type === 'dom_action' && (
+            <div className="space-y-3">
+              <Label className="text-sm font-medium">Steps</Label>
+              <DomStepEditor steps={domSteps} onChange={setDomSteps} selectorKeys={availableSelectors.map(s => s.key)} />
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div>
+                  <Label className="text-xs text-white/60">Browser session</Label>
+                  <Input value={session} onChange={e => setSession(e.target.value)} placeholder="site" className="mt-1" />
+                  <p className="text-[11px] text-white/40 mt-1">Nodes with the same session share one tab.</p>
+                </div>
+                <div>
+                  <Label className="text-xs text-white/60">Auth profile</Label>
+                  <Input value={authProfile} onChange={e => setAuthProfile(e.target.value)} placeholder="google" className="mt-1" />
+                  <p className="text-[11px] text-white/40 mt-1">Saved with scripts/capture_auth_state.py --profile.</p>
+                </div>
+                <label className="flex items-center gap-2 text-sm mt-6">
+                  <input type="checkbox" checked={showBrowser} onChange={e => setShowBrowser(e.target.checked)} />
+                  Show browser for this node
+                </label>
+              </div>
+            </div>
+          )}
+
+          {node?.type === 'molecule' && (
+            <div className="space-y-3">
+              <div>
+                <Label className="text-sm font-medium">Molecule</Label>
+                <Select value={moleculeId} onChange={e => setMoleculeId(e.target.value)} className="mt-1">
+                  <option value="">Choose a molecule</option>
+                  {molecules.map(m => <option key={m.id} value={m.id}>{m.label}</option>)}
+                  {moleculeId && !selectedMolecule && <option value={moleculeId}>{moleculeId}</option>}
+                </Select>
+                {selectedMolecule?.description && <p className="text-xs text-white/50 mt-1">{selectedMolecule.description}</p>}
+                {selectedMolecule && (
+                  <p className="text-[11px] text-white/40 mt-1">
+                    In: {selectedMolecule.input_ports.join(', ') || 'none'} · Out: {selectedMolecule.output_ports.join(', ') || 'none'}
+                  </p>
+                )}
+              </div>
+              {(selectedMolecule?.params || []).map(def => (
+                <div key={def.name}>
+                  <Label className="text-xs text-white/60">
+                    {def.label || def.name}{def.required ? ' *' : ''} <span className="text-white/30">({def.type})</span>
+                  </Label>
+                  {def.type === 'boolean' ? (
+                    <Select value={moleculeParams[def.name] ?? paramToText(def.default)} onChange={e => setMoleculeParams(p => ({ ...p, [def.name]: e.target.value }))} className="mt-1">
+                      <option value="">(default)</option>
+                      <option value="true">true</option>
+                      <option value="false">false</option>
+                    </Select>
+                  ) : (
+                    <Input
+                      value={moleculeParams[def.name] ?? ''}
+                      onChange={e => setMoleculeParams(p => ({ ...p, [def.name]: e.target.value }))}
+                      placeholder={def.default !== undefined && def.default !== null ? paramToText(def.default) : ''}
+                      className="mt-1 font-mono text-xs"
+                    />
+                  )}
+                  {def.description && <p className="text-[11px] text-white/40 mt-1">{def.description}</p>}
+                </div>
+              ))}
             </div>
           )}
 

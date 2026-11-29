@@ -1634,8 +1634,10 @@ def legacy_workflow_to_composition(wf: Workflow) -> WorkflowComposition:
         if not source and target:
             source = _infer_previous_node_id(node_order, target)
         meta = e.meta or {}
-        source_handle = meta.get("source_port") or edge_extra.get("sourceHandle") or edge_extra.get("source_port")
-        target_handle = meta.get("target_port") or edge_extra.get("targetHandle") or edge_extra.get("target_port")
+        source_handle = (meta.get("source_port") or getattr(e, "sourceHandle", None)
+                         or edge_extra.get("sourceHandle") or edge_extra.get("source_port"))
+        target_handle = (meta.get("target_port") or getattr(e, "targetHandle", None)
+                         or edge_extra.get("targetHandle") or edge_extra.get("target_port"))
         ei = EdgeInstance(
             id=e.id,
             source_node_id=source,

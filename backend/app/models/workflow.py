@@ -41,6 +41,8 @@ class Edge(BaseModel):
     to: Optional[str] = None
     label: Optional[str] = None
     type: Optional[str] = None
+    sourceHandle: Optional[str] = Field(None, description="Output port on the source node (React Flow handle id)")
+    targetHandle: Optional[str] = Field(None, description="Input port on the target node (React Flow handle id)")
     meta: Dict[str, Any] = Field(default_factory=dict)
 
 class Workflow(BaseModel):
