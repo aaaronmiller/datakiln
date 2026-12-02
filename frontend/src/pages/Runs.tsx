@@ -7,7 +7,7 @@ import { Select } from '../components/ui/select'
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs'
 import { Progress } from '../components/ui/progress'
-import { Play, Square, Eye, FileText, Clock, Filter, Search, MoreVertical, Trash2, RefreshCw } from "lucide-react"
+import { Play, Square, Eye, FileText, Filter, Search, MoreVertical, Trash2, RefreshCw } from "lucide-react"
 import resultsService, { RunResult } from '../services/resultsService'
 import { useNotifications } from '../stores/uiStore'
 
@@ -62,7 +62,7 @@ const Runs: React.FC = () => {
         message: 'Cancellation request sent'
       })
       loadRuns()
-    } catch (error) {
+    } catch {
       addNotification({
         type: 'error',
         title: 'Error',
@@ -82,7 +82,7 @@ const Runs: React.FC = () => {
         message: 'Run history deleted successfully'
       })
       loadRuns()
-    } catch (error) {
+    } catch {
       addNotification({
         type: 'error',
         title: 'Error',
@@ -99,12 +99,6 @@ const Runs: React.FC = () => {
       case 'cancelled': return 'outline'
       default: return 'outline'
     }
-  }
-
-  const handleViewLogs = (runId: string) => {
-    // navigate(`/runs/${runId}/logs`) // Log viewer not implemented yet?
-    // Use results view for now
-    navigate(`/results?run=${runId}`)
   }
 
   const handleViewResults = (runId: string) => {

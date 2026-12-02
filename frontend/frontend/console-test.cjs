@@ -4,7 +4,6 @@
 console.log('🎯 TESTING WORKFLOW COMPONENTS ACCESSIBILITY')
 console.log('===========================================\n')
 
-const path = require('path')
 const fs = require('fs')
 
 // Check main React Flow files

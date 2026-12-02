@@ -40,5 +40,9 @@ export default defineConfig({
       '**/dist/**',
       '**/e2e/**',
     ],
+    coverage: {
+      provider: 'v8',
+      reporter: ['text', 'lcov'],
+    },
   },
 })

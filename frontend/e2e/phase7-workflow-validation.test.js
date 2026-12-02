@@ -352,7 +352,7 @@ class Phase7WorkflowValidator {
     });
 
     // Add clipboard reader
-    const clipboardReaderId = await this.addNodeToCanvas('clipboard-reader', { x: 500, y: 100 });
+    await this.addNodeToCanvas('clipboard-reader', { x: 500, y: 100 });
 
     // Validate that all nodes are properly placed and configured
     const nodes = await this.page.$$('[data-testid^="canvas-node-"]');
@@ -588,7 +588,7 @@ class Phase7WorkflowValidator {
       await this.connectNodes(urlInjectorId, 'url', jsonProcessorId, 'data');
       // If connection succeeds, it should show a validation error
       await this.page.waitForSelector('[data-testid="connection-error"]', { timeout: 5000 });
-    } catch (error) {
+    } catch {
       // Expected - incompatible connection should fail or show error
       console.log('Incompatible connection correctly rejected');
     }

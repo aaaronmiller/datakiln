@@ -1,28 +1,21 @@
-import React, { useState, useEffect } from "react"
-import { useNavigate, useSearchParams } from "react-router-dom"
+import React, { useState, useEffect, useCallback } from "react"
+import { useNavigate } from "react-router-dom"
 import { Button } from "../components/ui/button"
-import { Input } from "../components/ui/input"
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card"
 import { Badge } from "../components/ui/badge"
-import { Select } from "../components/ui/select"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../components/ui/tabs"
-import { Download, Search, Eye, Filter, CheckCircle, AlertCircle, Clock, Play } from "lucide-react"
+import { Search, Eye, Clock } from "lucide-react"
 import resultsService, { RunResult } from "../services/resultsService"
 import { LoadingSpinner } from "../components/ui/spinner"
 import { motion } from "framer-motion"
 
 const Results: React.FC = () => {
   const navigate = useNavigate()
-  const [searchParams] = useSearchParams()
   const [results, setResults] = useState<RunResult[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [activeTab, setActiveTab] = useState("all")
 
-  useEffect(() => {
-    fetchResults()
-  }, [activeTab])
-
-  const fetchResults = async () => {
+  const fetchResults = useCallback(async () => {
     setIsLoading(true)
     try {
       // Map tab to status filter
@@ -37,7 +30,11 @@ const Results: React.FC = () => {
     } finally {
       setIsLoading(false)
     }
-  }
+  }, [activeTab])
+
+  useEffect(() => {
+    fetchResults()
+  }, [fetchResults])
 
   const handleViewResult = (executionId: string) => {
     navigate(`/results/${executionId}`)

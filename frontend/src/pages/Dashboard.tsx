@@ -133,7 +133,7 @@ const Dashboard: React.FC = () => {
     const type = runDialog.id
     try {
       let endpoint = `/api/v1/workflows/execute`
-      let requestData: any = {
+      let requestData: Record<string, unknown> = {
         workflow_id: type,
         inputs: inputs
       }
@@ -171,7 +171,7 @@ const Dashboard: React.FC = () => {
       await resultsService.deleteResult(id)
       fetchDashboardData()
       toast({ title: "Record Deleted", description: "Activity log removed." })
-    } catch (error) {
+    } catch {
       toast({ title: "Error", description: "Failed to delete record.", variant: "destructive" })
     }
   }
@@ -185,7 +185,7 @@ const Dashboard: React.FC = () => {
       await resultsService.cancelRun(id)
       toast({ title: "Run Cancelled", description: "Cancellation request sent." })
       fetchDashboardData()
-    } catch (e) {
+    } catch {
       toast({ title: "Error", description: "Failed to cancel run.", variant: "destructive" })
     }
   }

@@ -81,7 +81,7 @@ export const CustomNodeManager: React.FC<CustomNodeManagerProps> = ({ onNodeCrea
       } else {
         alert('Failed to create custom node')
       }
-    } catch (error) {
+    } catch {
       alert('Failed to create custom node')
     } finally {
       setIsLoading(false)
@@ -245,7 +245,7 @@ export const CustomNodeManager: React.FC<CustomNodeManagerProps> = ({ onNodeCrea
                   try {
                     const schema = JSON.parse(e.target.value)
                     setNewNode(prev => ({ ...prev, paramsSchema: schema }))
-                  } catch (error) {
+                  } catch {
                     // Invalid JSON, keep current value
                   }
                 }}

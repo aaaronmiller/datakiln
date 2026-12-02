@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card"
 import { Badge } from "../components/ui/badge"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../components/ui/tabs"
 import { Select } from "../components/ui/select"
-import { CheckCircle, XCircle, AlertCircle, Play, Globe, TestTube, BookOpen, Zap, Eye, Plus, Edit, Trash2 } from "lucide-react"
+import { CheckCircle, XCircle, AlertCircle, Play, Globe, TestTube, BookOpen, Zap, Plus, Edit, Trash2 } from "lucide-react"
 
 interface MatchInfo {
   matches_found?: number

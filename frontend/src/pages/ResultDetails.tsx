@@ -4,7 +4,7 @@ import { Button } from "../components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card"
 import { Badge } from "../components/ui/badge"
 import { LoadingSpinner } from "../components/ui/spinner"
-import { ArrowLeft, Download, Clock, CheckCircle, AlertCircle, Play } from "lucide-react"
+import { ArrowLeft, Download, Clock, CheckCircle, Play } from "lucide-react"
 import resultsService, { RunResult } from "../services/resultsService"
 import ReactMarkdown from 'react-markdown'
 import RunTimeline from "../components/workflow/RunTimeline"

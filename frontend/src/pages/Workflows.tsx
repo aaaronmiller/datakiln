@@ -5,7 +5,7 @@ import { Input } from "../components/ui/input"
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card"
 import { Badge } from "../components/ui/badge"
 import { Select } from "../components/ui/select"
-import { Plus, Search, Filter, Play, Edit, MoreVertical, Download, Upload } from "lucide-react"
+import { Plus, Search, Filter, Play, Edit, Download, Upload } from "lucide-react"
 import workflowService, { WorkflowMetadata } from "../services/workflowService"
 import WorkflowRunDialog from "../components/workflow/WorkflowRunDialog"
 import { useToast } from "../hooks/use-toast"
@@ -173,8 +173,7 @@ const Workflows: React.FC = () => {
         const txt = await execRes.text()
         throw new Error(`Execution failed: ${execRes.status} ${txt}`)
       }
-      const execData = await execRes.json()
-      const response = { ok: true, json: async () => execData } as Response
+      await execRes.json()
 
       toast({
         title: "Success",

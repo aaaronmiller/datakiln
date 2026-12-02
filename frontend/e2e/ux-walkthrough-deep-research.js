@@ -236,7 +236,7 @@ class UXWalkthroughAnalyzer {
     try {
       await this.page.waitForSelector('[role="dialog"]', { timeout: 3000 });
       dialogFound = true;
-    } catch (error) {
+    } catch {
       console.log('Dialog did not appear within timeout, assessing current state');
     }
 
@@ -485,7 +485,7 @@ class UXWalkthroughAnalyzer {
     try {
       await this.page.goto(`${BASE_URL}/#/results`, { waitUntil: 'networkidle0' });
       await this.page.waitForSelector('main h1', { timeout: 10000 });
-    } catch (error) {
+    } catch {
       console.log('Results page navigation failed, checking current page for results');
     }
 

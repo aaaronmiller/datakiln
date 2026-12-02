@@ -14,6 +14,8 @@ from app.services.research_orchestrator import (
     ResearchOrchestrator,
 )
 
+pytestmark = pytest.mark.integration
+
 QUERY = "impact of solid-state batteries on EV adoption"
 
 

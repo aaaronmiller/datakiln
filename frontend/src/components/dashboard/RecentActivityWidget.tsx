@@ -2,7 +2,7 @@ import * as React from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "../ui/card"
 import { Badge } from "../ui/badge"
 import { ScrollArea } from "../ui/scroll-area"
-import { Activity, CheckCircle, AlertCircle, Clock, Play, Trash2, Eye, XCircle } from "lucide-react"
+import { Activity, Trash2, Eye, XCircle } from "lucide-react"
 import { Button } from "../ui/button"
 
 

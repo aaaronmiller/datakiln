@@ -60,7 +60,6 @@ async def startup_event():
 @app.on_event("shutdown")
 async def shutdown_event():
     """Clean up services on shutdown."""
-    global scheduler_service
     if scheduler_service:
         try:
             await scheduler_service.stop()

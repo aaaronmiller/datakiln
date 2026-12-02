@@ -324,7 +324,7 @@ const CustomNode: React.FC<BaseNodeProps & { data: CustomNodeData }> = ({ data, 
   </Card>
 )
 
-const queryNodeTypes: any = {
+const queryNodeTypes: NodeTypes = {
   dataSource: DataSourceNode,
   filter: FilterNode,
   transform: TransformNode,
