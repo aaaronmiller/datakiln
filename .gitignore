@@ -1,198 +1,39 @@
 # Dependencies
 node_modules/
-__pycache__/
-*.py[cod]
-*$py.class
-*.so
-.Python
-build/
-develop-eggs/
+
+# Build output
+apps/web/build/
+apps/web/.svelte-kit/
 dist/
-downloads/
-eggs/
-.eggs/
-lib/
-lib64/
-parts/
-sdist/
-var/
-wheels/
-*.egg-info/
-.installed.cfg
-*.egg
-MANIFEST
+*.tsbuildinfo
 
-# Virtual environments
-venv/
-env/
-ENV/
-.venv/
+# Runtime data (workflows, runs, artifacts, browser sessions written at run time)
+/data/
+/exports/
+.datakiln/
+
+# Test output
+test-results/
+playwright-report/
+coverage/
+
+# Environment and secrets
 .env
+.env.*
+!.env.example
 
-# IDEs
+# IDEs and agents
 .vscode/
 .idea/
+.claude/
 *.swp
 *.swo
 *~
-.claude/
 
 # OS
 .DS_Store
-.DS_Store?
-._*
-.Spotlight-V100
-.Trashes
-ehthumbs.db
 Thumbs.db
 
 # Logs
 *.log
 logs/
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-lerna-debug.log*
-
-# Runtime data
-pids
-*.pid
-*.seed
-*.pid.lock
-
-# Coverage directory used by tools like istanbul
-coverage/
-*.lcov
-
-# nyc test coverage
-.nyc_output
-
-# Dependency directories
-jspm_packages/
-
-# Optional npm cache directory
-.npm
-
-# Optional eslint cache
-.eslintcache
-
-# Optional REPL history
-.node_repl_history
-
-# Output of 'npm pack'
-*.tgz
-
-# Yarn Integrity file
-.yarn-integrity
-
-# dotenv environment variables file
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
-
-# Database
-*.db
-*.sqlite
-*.sqlite3
-
-# Browser data (Playwright)
-test-results/
-playwright-report/
-playwright/.cache/
-frontend/e2e/*.png
-frontend/e2e/*report.json
-
-# Temporary files
-tmp/
-temp/
-*.tmp
-
-# Build outputs
-dist/
-build/
-out/
-*.tsbuildinfo
-
-# Application specific
-datakiln.db
-*.session
-sessions/
-artifacts/
-backend/artifacts/
-backend/data/outputs_test/
-backend/data/transcripts/
-backend/data/workflows/
-research_data/
-backend/research_data/
-backups/
-context_portal/
-scripts/checkpoints/
-extension_data.json
-
-# Provider API keys and sensitive data
-.env
-.env.*
-
-# Backup files
-*.bak
-*.backup
-
-# Local configuration
-config.local.json
-config.local.js
-
-# Editor directories and files
-.vscode/
-.idea/
-*.suo
-*.ntvs*
-*.njsproj
-*.sln
-*.sw?
-
-# OS generated files
-Thumbs.db
-ehthumbs.db
-Desktop.ini
-
-# Chrome extension (if any)
-chrome-extension/dist/
-chrome-extension/build/
-
-# Frontend build artifacts
-frontend/dist/
-frontend/build/
-frontend/.next/
-
-# Local agent/session debris
-.agents/
-.codex/
-.gemini/
-.codeiumignore
-.geminiignore
-.windsurfignore
-.clinerules/byterover-rules.md
-.kilocode/rules/byterover-rules.md
-.roo/rules/byterover-rules.md
-.windsurf/rules/byterover-rules.md
-.cursor/rules/byterover-rules.mdc
-.kiro/steering/byterover-rules.md
-.qoder/rules/byterover-rules.md
-.augment/rules/byterover-rules.md
-
-# Demo and ephemeral runtime data (do not commit) — added 2026-08-25
-backend/data/runs.json
-backend/data/outputs/
-backend/data/exports/
-backend/data/screenshots/
-backend/data/transcripts/*.json
-backend/artifacts/
-research_results/
-research_data/outputs/
-error_logs.jsonl
-extension_data.json
-
-# runtime outputs
-data/outputs/
-backend/data/research_reports/
