@@ -1,0 +1,149 @@
+{
+  "schema": "datakiln.molecule/v1",
+  "id": "gemini-deep-research",
+  "name": "Run deep research",
+  "description": "Switches the assistant to research mode, submits a prompt, confirms the research plan, waits for the report and copies it as Markdown.",
+  "site": "gemini",
+  "tags": [
+    "gemini",
+    "research"
+  ],
+  "revision": 1,
+  "params": [
+    {
+      "name": "prompt",
+      "label": "Research prompt",
+      "type": "text",
+      "required": true,
+      "help": "What to research."
+    }
+  ],
+  "steps": [
+    {
+      "id": "open",
+      "atom": "page.goto",
+      "atom_version": 1,
+      "label": "Open the assistant",
+      "params": {
+        "url": "{{sites.gemini.base_url}}/app",
+        "wait_until": "domcontentloaded"
+      }
+    },
+    {
+      "id": "ready",
+      "atom": "page.wait_for",
+      "atom_version": 1,
+      "label": "Wait for the prompt box",
+      "params": {
+        "target": "@gemini.prompt_input",
+        "state": "visible"
+      }
+    },
+    {
+      "id": "tools",
+      "atom": "page.click",
+      "atom_version": 1,
+      "label": "Open the tools list",
+      "params": {
+        "target": "@gemini.tools_button",
+        "optional": true
+      }
+    },
+    {
+      "id": "mode",
+      "atom": "page.click",
+      "atom_version": 1,
+      "label": "Switch on Deep Research",
+      "params": {
+        "target": "@gemini.deep_research_toggle"
+      }
+    },
+    {
+      "id": "prompt",
+      "atom": "page.fill",
+      "atom_version": 1,
+      "label": "Type the prompt",
+      "params": {
+        "target": "@gemini.prompt_input",
+        "value": "{{params.prompt}}",
+        "mode": "fill"
+      }
+    },
+    {
+      "id": "send",
+      "atom": "page.click",
+      "atom_version": 1,
+      "label": "Send",
+      "params": {
+        "target": "@gemini.send_button"
+      }
+    },
+    {
+      "id": "plan",
+      "atom": "page.wait_for",
+      "atom_version": 1,
+      "label": "Wait for the research plan",
+      "params": {
+        "target": "@gemini.start_research_button",
+        "state": "visible"
+      },
+      "policy": {
+        "timeout_ms": 180000
+      }
+    },
+    {
+      "id": "start",
+      "atom": "page.click",
+      "atom_version": 1,
+      "label": "Start the research",
+      "params": {
+        "target": "@gemini.start_research_button"
+      }
+    },
+    {
+      "id": "finished",
+      "atom": "page.wait_for",
+      "atom_version": 1,
+      "label": "Wait for the report to finish",
+      "params": {
+        "target": "@gemini.copy_button",
+        "state": "visible"
+      },
+      "policy": {
+        "timeout_ms": 2400000
+      }
+    },
+    {
+      "id": "settled",
+      "atom": "page.wait_for",
+      "atom_version": 1,
+      "label": "Wait until the text stops changing",
+      "params": {
+        "target": "@gemini.response",
+        "state": "stable",
+        "stable_ms": 1500
+      },
+      "policy": {
+        "timeout_ms": 120000
+      }
+    },
+    {
+      "id": "copy",
+      "atom": "page.copy",
+      "atom_version": 1,
+      "label": "Copy the report",
+      "params": {
+        "target": "@gemini.copy_button"
+      }
+    }
+  ],
+  "outputs": [
+    {
+      "name": "report",
+      "from": "copy.value",
+      "kind": "markdown"
+    }
+  ],
+  "created_at": "2026-01-01T00:00:00.000Z",
+  "updated_at": "2026-01-01T00:00:00.000Z"
+}

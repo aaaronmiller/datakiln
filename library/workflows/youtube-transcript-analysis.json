@@ -1,0 +1,182 @@
+{
+  "schema": "datakiln.workflow/v1",
+  "id": "youtube-transcript-analysis",
+  "name": "Video transcript analysis",
+  "description": "Reads the transcript of a video, saves it, asks a model to analyse it and saves the analysis.",
+  "tags": [
+    "youtube",
+    "analysis",
+    "example"
+  ],
+  "revision": 1,
+  "inputs": [
+    {
+      "name": "url",
+      "label": "Video address",
+      "kind": "url",
+      "required": true,
+      "source": "url",
+      "description": "A link to the video."
+    },
+    {
+      "name": "provider",
+      "label": "Model provider",
+      "kind": "text",
+      "default": "gemini",
+      "options": [
+        "gemini",
+        "anthropic",
+        "openai_compatible",
+        "practice"
+      ],
+      "description": "Which model service writes the analysis. \"practice\" needs no key and returns a deterministic stand-in answer."
+    }
+  ],
+  "nodes": [
+    {
+      "id": "transcript",
+      "kind": "molecule",
+      "ref": "youtube-open-transcript",
+      "label": "Read the transcript",
+      "params": {
+        "url": "{{inputs.url}}"
+      },
+      "position": {
+        "x": 80,
+        "y": 200
+      }
+    },
+    {
+      "id": "save_transcript",
+      "kind": "atom",
+      "ref": "io.export",
+      "version": 1,
+      "label": "Save the transcript",
+      "params": {
+        "content": "{{input}}",
+        "name": "{{steps.transcript.title | slug(60)}}-transcript",
+        "format": "md_yaml",
+        "title": "Transcript: {{steps.transcript.title}}",
+        "tags": "youtube, transcript",
+        "metadata": {
+          "source_url": "{{inputs.url}}"
+        },
+        "folder": "",
+        "to_vault": false,
+        "vault_folder": ""
+      },
+      "position": {
+        "x": 420,
+        "y": 60
+      }
+    },
+    {
+      "id": "prompt",
+      "kind": "atom",
+      "ref": "data.template",
+      "version": 1,
+      "label": "Write the prompt",
+      "params": {
+        "template": "Analyse the transcript of the video \"{{steps.transcript.title}}\".\n\nWrite in Markdown with these sections:\n\n## Summary\nThree to five sentences.\n\n## Key points\nThe main claims or steps, as a list.\n\n## Follow-up questions\nThree numbered questions worth researching further.\n\nTranscript:\n\n{{input}}"
+      },
+      "position": {
+        "x": 420,
+        "y": 320
+      }
+    },
+    {
+      "id": "analyse",
+      "kind": "atom",
+      "ref": "ai.generate",
+      "version": 1,
+      "label": "Analyse",
+      "params": {
+        "provider": "{{inputs.provider}}",
+        "model": "",
+        "prompt": "{{input}}",
+        "system": "You are a careful analyst. Use only what the transcript says.",
+        "json": false,
+        "max_tokens": 16000,
+        "base_url": ""
+      },
+      "position": {
+        "x": 760,
+        "y": 320
+      }
+    },
+    {
+      "id": "save_analysis",
+      "kind": "atom",
+      "ref": "io.export",
+      "version": 1,
+      "label": "Save the analysis",
+      "params": {
+        "content": "{{input}}",
+        "name": "{{steps.transcript.title | slug(60)}}-analysis",
+        "format": "md_yaml",
+        "title": "Analysis: {{steps.transcript.title}}",
+        "tags": "youtube, analysis",
+        "metadata": {
+          "source_url": "{{inputs.url}}",
+          "model_provider": "{{inputs.provider}}"
+        },
+        "folder": "",
+        "to_vault": false,
+        "vault_folder": ""
+      },
+      "position": {
+        "x": 1100,
+        "y": 320
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "from": {
+        "node": "transcript",
+        "port": "transcript"
+      },
+      "to": {
+        "node": "save_transcript",
+        "port": "in"
+      }
+    },
+    {
+      "id": "e2",
+      "from": {
+        "node": "transcript",
+        "port": "transcript"
+      },
+      "to": {
+        "node": "prompt",
+        "port": "in"
+      }
+    },
+    {
+      "id": "e3",
+      "from": {
+        "node": "prompt",
+        "port": "value"
+      },
+      "to": {
+        "node": "analyse",
+        "port": "in"
+      }
+    },
+    {
+      "id": "e4",
+      "from": {
+        "node": "analyse",
+        "port": "text"
+      },
+      "to": {
+        "node": "save_analysis",
+        "port": "in"
+      }
+    }
+  ],
+  "settings": {},
+  "created_at": "2026-01-01T00:00:00.000Z",
+  "updated_at": "2026-01-01T00:00:00.000Z"
+}
