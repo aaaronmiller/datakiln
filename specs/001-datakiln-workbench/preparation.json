@@ -8,11 +8,11 @@
     "spec.md": "4ef5c1090f0f2d638d65a76e4077e9446da80d9805a9822c765dc326f476fd8a",
     "plan.md": "b88029e5a70977693bedefbb326ab2cf9c9d1e804b14ed8ddb666efa5b16b873",
     "experience.md": "443a0f2de9ff2b0e573f5144baa983126abc87c24694f32513edc3b421099513",
-    "tasks.md": "31c0b41f4ca6243a3dd88daa0beb85c04d67357e144aae7c48a44328aaf2b6db",
+    "tasks.md": "eb2ceb99c3bd6cf75bae28bc611a914c803e08e6cff6c156727e2da379b0dc34",
     "substrate.md": "6fbd0cab843e8be49a8fe7784cc9a2bd2dc74fbc725c25527b1db92a0d311898",
     "traceability.md": "4877e3d6b4dc52d66abd81ec019a3d47865fbdaf10f4a99067d9917313ca2758",
-    "ledger/ledger.md": "03237a0155a7d0e5c3643c48e8df1eaeb61ca9d51caf1f5e389034c0e7bc65ce",
-    "ledger/standing.md": "00f3efb5e4630f5bf00bfbb193f725983a183fecb2495eecdd4d54f83ae82c81",
+    "ledger/ledger.md": "34730f26231b425e8f6fac8c08e79f81d7eea2e77c8371334646b0a4d6784be6",
+    "ledger/standing.md": "8dadeec5eac2bebeb4b4237f2c3f3b82138d2a98186c691054abf93dcb66e6d6",
     "../../.specify/memory/constitution.md": "4a68813b20dc2bdbab73dc9695052e366d0fc8941a1b25ae8965a16e7e739bd7"
   },
   "gates": {
@@ -43,8 +43,8 @@
     "implementation": {
       "status": "passed",
       "command": "bun run test:all",
-      "observedAt": "2026-12-17T12:20:00Z",
-      "evidence": "exit 0: typecheck clean, workbench built, 242 tests pass (213 unit and service, 29 end to end); all 63 clauses cited by at least one test; 19 of 19 tasks ticked with evidence"
+      "observedAt": "2026-12-17T12:50:00Z",
+      "evidence": "exit 0: typecheck clean, workbench built, 243 tests pass (213 unit and service, 30 end to end); all 63 clauses cited by at least one test; 19 of 19 tasks ticked with evidence; the browser journeys also pass with every service answer delayed by 400 ms"
     }
   },
   "disclosures": [

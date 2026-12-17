@@ -297,7 +297,8 @@ describe('runs, overview and navigation', () => {
     const done = await runToEnd({ workflow_id: 'youtube-transcript-analysis', inputs: { url: 'https://www.youtube.com/watch?v=kiln0000001', provider: 'practice' }, profile: 'practice', session: '' });
     expect(done.status).toBe('succeeded');
     await page.goto(`${origin}/`);
-    await page.getByText('Recently edited').waitFor();
+    // The headings are on screen before the lists arrive, so wait for a list entry, not a heading.
+    await page.locator('section[aria-labelledby="recent-title"] ul.cards li').first().waitFor();
     const text = (await page.locator('main').innerText()).toLowerCase();
     const stored = await bench.api<{ name: string }[]>('/workflows');
     expect(stored.some((w) => text.includes(w.name.toLowerCase()))).toBe(true);
@@ -310,24 +311,65 @@ describe('runs, overview and navigation', () => {
   test('SPEC-088: the command shortcut opens a searchable list that navigates and acts', async () => {
     await page.goto(`${origin}/`);
     await page.getByText('Recently edited').waitFor();
-    await page.keyboard.press('Control+k');
     const box = page.getByPlaceholder('Search screens, workflows and actions');
-    await box.waitFor();
-    await box.fill('selector');
-    await page.keyboard.press('Enter');
+    // Enter takes the first entry. An operator presses it on an entry they can see, and the stored
+    // workflows reach the list a moment after it opens, so the entry is awaited before the key.
+    const choose = async (words: string, first: RegExp): Promise<void> => {
+      await page.keyboard.press('Control+k');
+      await box.waitFor();
+      await box.fill(words);
+      await page.locator('#palette-0').filter({ hasText: first }).waitFor();
+      await page.keyboard.press('Enter');
+    };
+    await choose('selector', /Selectors/);
     await page.waitForURL(/\/selectors$/);
 
-    await page.keyboard.press('Control+k');
-    await box.fill('deep research report');
-    await page.keyboard.press('Enter');
+    await choose('deep research report', /deep research report/i);
     await page.waitForURL(/\/workflows\/gemini-deep-research$/);
 
     const before = (await bench.api<unknown[]>('/workflows')).length;
-    await page.keyboard.press('Control+k');
-    await box.fill('new workflow');
-    await page.keyboard.press('Enter');
+    await choose('new workflow', /New workflow/);
     await page.waitForURL(/\/workflows\/untitled-workflow/);
     expect((await bench.api<unknown[]>('/workflows')).length).toBe(before + 1);
+  }, 60_000);
+
+  test('a new molecule takes a free identifier even before this page has read the stored molecules', async () => {
+    const create = async (): Promise<{ status: number; id: string }> => {
+      const [reply] = await Promise.all([
+        page.waitForResponse((r) => r.request().method() === 'POST' && new URL(r.url()).pathname === '/api/v1/molecules'),
+        page.locator('[data-new-molecule]').first().click(),
+      ]);
+      const body = (await reply.json().catch(() => ({}))) as { molecule?: { id: string } };
+      return { status: reply.status(), id: body.molecule?.id ?? '' };
+    };
+    const made: string[] = [];
+    // The list this page keeps of the stored molecules is held back, as a slow service would hold it.
+    let release = (): void => undefined;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    const ownList = (url: URL): boolean => url.pathname === '/api/v1/molecules' && url.searchParams.has('full');
+    try {
+      await page.goto(`${origin}/library`);
+      const first = await create();
+      made.push(first.id);
+      expect(first.status).toBeLessThan(300);
+      await page.waitForURL((url) => url.pathname.endsWith(`/library/molecules/${first.id}`));
+
+      await page.route(ownList, async (route) => {
+        await held;
+        await route.continue().catch(() => undefined);
+      });
+      await page.goto(`${origin}/library`);
+      const second = await create();
+      made.push(second.id);
+      expect(second.status).toBe(first.status);
+      expect(second.id).not.toBe(first.id);
+      release();
+      await page.waitForURL((url) => url.pathname.endsWith(`/library/molecules/${second.id}`));
+    } finally {
+      release();
+      await page.unroute(ownList);
+      for (const id of made.filter(Boolean)) await fetch(`${origin}/api/v1/molecules/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    }
   }, 60_000);
 
   test('SPEC-082: every button and link changes what is shown, navigates or calls the service', async () => {

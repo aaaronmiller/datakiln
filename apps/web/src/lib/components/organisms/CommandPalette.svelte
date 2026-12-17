@@ -23,6 +23,9 @@
   let query = $state('');
   let cursor = $state(0);
   let workflows = $state<WorkflowSummary[]>([]);
+  /** True from the moment the list opens until the stored workflows have been read. */
+  let loading = $state(false);
+  let reads = 0;
 
   const SCREENS: [string, string][] = [
     ['Overview', '/'],
@@ -54,7 +57,18 @@
       el.showModal();
       query = '';
       cursor = 0;
-      void api.workflows().then((list) => (workflows = list)).catch(() => undefined);
+      // Only the newest read counts: an answer to an earlier opening must not replace a later one.
+      const read = ++reads;
+      loading = true;
+      void api
+        .workflows()
+        .then((list) => {
+          if (read === reads) workflows = list;
+        })
+        .catch(() => undefined)
+        .finally(() => {
+          if (read === reads) loading = false;
+        });
       queueMicrotask(() => input?.focus());
     }
     if (!open && el.open) el.close();
@@ -126,7 +140,7 @@
         <input bind:this={input} bind:value={query} type="text" placeholder="Search screens, workflows and actions" role="combobox" aria-expanded="true" aria-controls="palette-list" aria-activedescendant={entries[cursor] ? `palette-${cursor}` : undefined} autocomplete="off" {onkeydown} />
         <Kbd keys="Esc" />
       </label>
-      <ul id="palette-list" role="listbox" aria-label="Results">
+      <ul id="palette-list" role="listbox" aria-label="Results" aria-busy={loading}>
         {#each entries as entry, i (entry.group + entry.label + i)}
           {#if i === 0 || entries[i - 1]!.group !== entry.group}<li class="group" role="presentation">{entry.group}</li>{/if}
           <!-- svelte-ignore a11y_click_events_have_key_events -->
@@ -135,7 +149,7 @@
             {#if entry.hint}<span class="hint">{entry.hint}</span>{/if}
           </li>
         {:else}
-          <li class="none" role="presentation">Nothing matches “{query}”.</li>
+          <li class="none" role="presentation">{loading ? 'Reading the stored workflows…' : `Nothing matches “${query}”.`}</li>
         {/each}
       </ul>
     </div>

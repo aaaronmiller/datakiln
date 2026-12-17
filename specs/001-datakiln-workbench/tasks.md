@@ -1,6 +1,6 @@
 ---
-date: 2026-12-17 12:10:00 UTC
-ver: 1.1.0
+date: 2026-12-17 12:50:00 UTC
+ver: 1.2.0
 author: Claude Code (system-derived)
 model: claude-code
 layer: derived
@@ -77,8 +77,8 @@ Each task cites its stories and clauses, its dependencies, the paths it owns and
 | G-API | `bun test tests/api` | The service over HTTP, and the extension's requests | 29 pass |
 | G-REFERENCE | `bun test tests/reference` | Reference workflows produce real artifacts | 8 pass |
 | G-UNIT-WEB | `bun run build`, `bun test tests/e2e/accessibility.test.ts` | The workbench builds; contrast, focus and reduced motion on rendered screens | built; 4 pass |
-| G-E2E | `bun test tests/e2e` | The workbench and the extension, driven through their interfaces | 29 pass |
-| G-ALL | `bun run test:all` | Everything | exit 0, 242 pass |
+| G-E2E | `bun test tests/e2e` | The workbench and the extension, driven through their interfaces | 30 pass, and again with `DATAKILN_E2E_DELAY_MS=400` |
+| G-ALL | `bun run test:all` | Everything | exit 0, 243 pass |
 
 ## Recovery
 

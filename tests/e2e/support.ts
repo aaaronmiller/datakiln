@@ -42,6 +42,7 @@ export async function openWorkbench(options: { examples?: boolean; viewport?: { 
   const browser = await chromium.launch();
   const context = await browser.newContext({ viewport: options.viewport ?? { width: 1440, height: 900 }, reducedMotion: options.reducedMotion ? 'reduce' : 'no-preference' });
   context.setDefaultTimeout(15_000);
+  await slowService(context);
   const page = await context.newPage();
   const problems: string[] = [];
   page.on('console', (message) => {
@@ -69,6 +70,23 @@ export async function openWorkbench(options: { examples?: boolean; viewport?: { 
       if (ownLibrary) await rm(ownLibrary, { recursive: true, force: true });
     },
   };
+}
+
+/**
+ * Hold back every answer the service gives the browser by `DATAKILN_E2E_DELAY_MS` milliseconds.
+ * Off unless the variable is set. A screen draws its frame before its data arrives, so a test that
+ * reads the screen as soon as the frame is there passes on a fast machine and fails on a slow one.
+ * Running the journeys with a delay makes that mistake fail everywhere:
+ *
+ *   DATAKILN_E2E_DELAY_MS=400 bun run test:e2e
+ */
+export async function slowService(context: BrowserContext): Promise<void> {
+  const delay = Number(process.env.DATAKILN_E2E_DELAY_MS ?? 0);
+  if (!Number.isFinite(delay) || delay <= 0) return;
+  await context.route('**/api/v1/**', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, delay));
+    await route.continue().catch(() => undefined);
+  });
 }
 
 // ───────────────────────── small control helpers ─────────────────────────

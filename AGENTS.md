@@ -1,6 +1,6 @@
 ---
-date: 2026-12-17 12:00:00 UTC
-ver: 1.0.0
+date: 2026-12-17 12:40:00 UTC
+ver: 1.1.0
 author: Claude Code (for aaaronmiller)
 model: claude-code
 tags: [datakiln, agents, contributing, schema, executor, testing]
@@ -51,6 +51,12 @@ bun run test:e2e
 ```
 
 All four must pass. Append what changed and why to `specs/001-datakiln-workbench/ledger/ledger.md`, and overwrite `ledger/standing.md`.
+
+A browser journey must wait for the content it reads, not for a heading that is on screen before the data arrives. A journey that makes this mistake passes on a fast machine and fails in the pipeline. To make it fail everywhere, hold back every answer the service gives the browser:
+
+```bash
+DATAKILN_E2E_DELAY_MS=400 bun run test:e2e
+```
 
 ## Do not touch
 

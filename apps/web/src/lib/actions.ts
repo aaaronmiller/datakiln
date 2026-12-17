@@ -23,9 +23,13 @@ export async function newWorkflow(name = 'Untitled workflow'): Promise<void> {
   }
 }
 
+/** Create an empty molecule and open it in the molecule editor. */
 export async function newMolecule(name = 'Untitled molecule'): Promise<void> {
   try {
-    const doc: Molecule = createMolecule(freeId(name, (id) => library.molecules.some((m) => m.id === id)), name);
+    // The identifiers in use are asked of the service. What this page last loaded may be out of date,
+    // or still on its way, and a name chosen from it would collide with a stored molecule.
+    const existing = new Set((await api.molecules()).map((m) => m.id));
+    const doc: Molecule = createMolecule(freeId(name, (id) => existing.has(id)), name);
     const { molecule } = await api.createMolecule(doc);
     await library.refreshMolecules();
     await goto(`/library/molecules/${molecule.id}`);

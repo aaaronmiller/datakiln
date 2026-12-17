@@ -1,6 +1,6 @@
 ---
-date: 2026-12-17 12:10:00 UTC
-ver: 2.0.0
+date: 2026-12-17 12:50:00 UTC
+ver: 2.1.0
 author: Claude Code (system-owned)
 model: claude-code
 tags: [datakiln, standing, continuity]
@@ -40,7 +40,7 @@ Assumption stated up front: the operator was not present during the build, so ev
 
 ## How to verify the current state
 
-`bun install`, `bun run browsers`, then `bun run test:all`. Expect exit 0 with 242 tests passing.
+`bun install`, `bun run browsers`, then `bun run test:all`. Expect exit 0 with 243 tests passing. If a browser journey fails only in the pipeline, run `DATAKILN_E2E_DELAY_MS=400 bun run test:e2e`, which holds back every answer the service gives the browser and makes a journey that reads too early fail on any machine.
 
 ## Substrate note
 

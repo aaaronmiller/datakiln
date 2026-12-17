@@ -1,6 +1,6 @@
 ---
-date: 2026-12-17 12:10:00 UTC
-ver: 1.1.0
+date: 2026-12-17 12:50:00 UTC
+ver: 1.2.0
 author: Claude Code (system-owned, append-only)
 model: claude-code
 tags: [datakiln, ledger, continuity]
@@ -103,3 +103,9 @@ tags: [datakiln, ledger, continuity]
 - Why: Constitution principle II (every clause bound to an evaluation) and project principle P3.
 - Effect: `tests/api/api.test.ts`, `tests/e2e/interface.test.ts`, `tests/e2e/assemble.test.ts`. `traceability.md` now carries a clause-to-test table generated from the tests; all 63 clauses are cited.
 - Outcome: Done.
+
+## 17 6.5 outcome
+- What: The first pipeline run on the pull request failed in one browser journey (SPEC-086, the overview). The journey waited for a heading that is on screen before the overview's lists arrive, then read the screen once; the slower pipeline machine lost that race. The failure was reproduced locally, at the same line, by holding back every answer the service gives the browser.
+- Why: A red pipeline is a defect in the evidence, and "it passes here" is not a root cause.
+- Effect: `tests/e2e/support.ts` gains an opt-in slowed service (`DATAKILN_E2E_DELAY_MS`). The journey now waits for a list entry. Running every journey against the slowed service found two more faults of the same family, both fixed: the command list journey pressed Enter before the stored workflows had reached the list, and, in the product, "New molecule" chose its identifier from the page's own list of molecules, which may be stale or still loading, so the service answered 409 and nothing opened.
+- Outcome: Done. `newMolecule` now asks the service which identifiers are in use, as `newWorkflow` already did; the command list says it is reading the stored workflows instead of "Nothing matches" while it loads; a new journey holds the list back and requires the second molecule to be created. Gate G-ALL passes: 243 tests (213 unit and service, 30 end to end), and the journeys also pass with a 400 ms delay on every answer.
