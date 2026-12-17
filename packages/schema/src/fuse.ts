@@ -8,14 +8,9 @@ import { type DocumentContext, type Edge, type Molecule, type MoleculeOutput, ty
 import type { Ref } from './dkel.ts';
 import { mapStrings, rewriteRefs } from './template.ts';
 import { clone } from './text.ts';
+import { pathText } from './edit.ts';
 
 export type FuseResult = { ok: true; workflow: Workflow; molecule: Molecule; node: string } | { ok: false; message: string };
-
-const IDENT = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
-
-function pathText(path: string[]): string {
-  return path.map((seg, i) => (i === 0 ? seg : IDENT.test(seg) ? `.${seg}` : `[${JSON.stringify(seg)}]`)).join('');
-}
 
 /** Put the chosen nodes in wire order, or explain why they are not a straight chain. */
 export function chainOrder(wf: Workflow, ids: readonly string[]): { ok: true; order: string[] } | { ok: false; message: string } {
