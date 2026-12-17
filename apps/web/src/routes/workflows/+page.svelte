@@ -238,6 +238,8 @@
   }
   .search:focus-within {
     border-color: var(--ember);
+    outline: 2px solid var(--ember);
+    outline-offset: 1px;
   }
   .search input {
     flex: 1;

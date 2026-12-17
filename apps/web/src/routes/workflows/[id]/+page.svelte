@@ -317,8 +317,8 @@
       </div>
 
       <div class="views" role="group" aria-label="View">
-        <button type="button" aria-pressed={view === 'canvas'} onclick={() => setView('canvas')}><Waypoints size={15} />Canvas</button>
-        <button type="button" aria-pressed={view === 'script'} onclick={() => setView('script')}><ListOrdered size={15} />Script</button>
+        <button type="button" data-view="canvas" aria-pressed={view === 'canvas'} onclick={() => setView('canvas')}><Waypoints size={15} />Canvas</button>
+        <button type="button" data-view="script" aria-pressed={view === 'script'} onclick={() => setView('script')}><ListOrdered size={15} />Script</button>
       </div>
 
       <div class="acts">

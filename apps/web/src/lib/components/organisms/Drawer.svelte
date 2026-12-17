@@ -220,6 +220,9 @@
     border-top: 1px solid var(--line);
     outline: none;
   }
+  .panel-area:focus-visible {
+    box-shadow: inset 0 0 0 2px var(--ember);
+  }
   .note {
     max-width: 78ch;
     color: var(--ink-2);

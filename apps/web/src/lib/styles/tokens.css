@@ -53,9 +53,9 @@
   --ink-2: oklch(0.36 0.022 55);
   --ink-3: oklch(0.45 0.022 55);
 
-  --ember: oklch(0.53 0.165 45);
-  --ember-strong: oklch(0.47 0.165 40);
-  --ember-soft: oklch(0.53 0.165 45 / 0.12);
+  --ember: oklch(0.49 0.165 45);
+  --ember-strong: oklch(0.44 0.165 40);
+  --ember-soft: oklch(0.49 0.165 45 / 0.12);
   --on-ember: oklch(0.985 0.008 82);
   --glaze: oklch(0.43 0.085 185);
   --glaze-soft: oklch(0.43 0.085 185 / 0.12);

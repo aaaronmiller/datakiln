@@ -27,6 +27,7 @@
   let sessionName = $state('');
   let sessionUrl = $state('');
   let opening = $state(false);
+  let sessionProblem = $state<string | null>(null);
   let restoring = $state(false);
 
   const dirty = $derived(JSON.stringify(settings) !== savedText);
@@ -67,7 +68,12 @@
   async function openSession(event: SubmitEvent): Promise<void> {
     event.preventDefault();
     const name = sessionName.trim().toLowerCase();
-    if (!name || opening) return;
+    if (opening) return;
+    sessionProblem = name === '' ? 'Give the session a name first, for example google.' : /^[a-z0-9_-]+$/.test(name) ? null : 'Use lower-case letters, digits, hyphens and underscores only.';
+    if (sessionProblem) {
+      document.getElementById('session-name')?.focus();
+      return;
+    }
     opening = true;
     try {
       await api.openSession(name, sessionUrl.trim() || undefined);
@@ -179,9 +185,9 @@
         {:else}
           <p class="dim small">No sessions yet. The Gemini example expects one called <span class="mono">google</span>.</p>
         {/if}
-        <form class="open" onsubmit={openSession}>
-          <Field label="Session name" for="session-name">
-            <input id="session-name" class="input mono" type="text" bind:value={sessionName} placeholder="google" pattern="[a-z0-9_-]+" required spellcheck="false" />
+        <form class="open" onsubmit={openSession} novalidate>
+          <Field label="Session name" for="session-name" error={sessionProblem ?? undefined}>
+            <input id="session-name" class="input mono" type="text" bind:value={sessionName} placeholder="google" spellcheck="false" aria-invalid={!!sessionProblem} oninput={() => (sessionProblem = null)} />
           </Field>
           <Field label="Open at" for="session-url">
             <input id="session-url" class="input mono" type="url" bind:value={sessionUrl} placeholder="https://gemini.google.com/app" spellcheck="false" />

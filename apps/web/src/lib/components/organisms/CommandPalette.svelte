@@ -169,6 +169,9 @@
     border-bottom: 1px solid var(--line);
     color: var(--ink-3);
   }
+  .search:focus-within {
+    box-shadow: inset 0 -2px 0 var(--ember);
+  }
   .search input {
     flex: 1;
     height: 52px;

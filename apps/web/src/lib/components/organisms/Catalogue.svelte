@@ -38,6 +38,38 @@
     search?.select();
   }
 
+  let list = $state<HTMLElement>();
+
+  /** Enter adds the first match and keeps the search box ready for the next; the down arrow moves into the list. */
+  function searchKey(event: KeyboardEvent): void {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      const wanted = query.trim().toLowerCase();
+      if (wanted === '') return;
+      const items = [...(list?.querySelectorAll<HTMLButtonElement>('button.item:not([aria-disabled="true"])') ?? [])];
+      const title = (item: HTMLButtonElement): string => (item.dataset.title ?? '').toLowerCase();
+      // A name that is, or starts with, what was typed wins over a match somewhere in a description.
+      const best = items.find((i) => title(i) === wanted) ?? items.find((i) => title(i).startsWith(wanted)) ?? items.find((i) => title(i).includes(wanted)) ?? items[0];
+      if (!best) return;
+      best.click();
+      query = '';
+    } else if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      list?.querySelector<HTMLButtonElement>('button.item:not([aria-disabled="true"])')?.focus();
+    }
+  }
+
+  /** Inside the list the arrow keys move between items. */
+  function listKey(event: KeyboardEvent): void {
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    const items = [...(list?.querySelectorAll<HTMLButtonElement>('button.item:not([aria-disabled="true"])') ?? [])];
+    const at = items.indexOf(document.activeElement as HTMLButtonElement);
+    if (at === -1) return;
+    event.preventDefault();
+    if (event.key === 'ArrowUp' && at === 0) search?.focus();
+    else items[at + (event.key === 'ArrowDown' ? 1 : -1)]?.focus();
+  }
+
   function drag(event: DragEvent, kind: 'atom' | 'molecule', ref: string): void {
     event.dataTransfer?.setData('application/x-datakiln-node', JSON.stringify({ kind, ref }));
     if (event.dataTransfer) event.dataTransfer.effectAllowed = 'copy';
@@ -48,11 +80,13 @@
   <label class="search">
     <Search size={15} />
     <span class="sr-only">Search primitives and molecules</span>
-    <input bind:this={search} bind:value={query} type="search" placeholder="Find a step" autocomplete="off" spellcheck="false" />
+    <input bind:this={search} bind:value={query} type="search" placeholder="Find a step" autocomplete="off" spellcheck="false" onkeydown={searchKey} aria-describedby="catalogue-keys" />
+    <span id="catalogue-keys" class="sr-only">Enter adds the first match. The down arrow moves into the list.</span>
     <Kbd keys="/" />
   </label>
 
-  <div class="scroll">
+  <!-- svelte-ignore a11y_no_static_element_interactions -->
+  <div class="scroll" bind:this={list} onkeydown={listKey}>
     {#if molecules.length > 0}
       <div class="group">
         <header>
@@ -62,7 +96,7 @@
         <ul>
           {#each molecules as molecule (molecule.id)}
             <li>
-              <button type="button" class="item" data-add="molecule:{molecule.id}" draggable="true" ondragstart={(e) => drag(e, 'molecule', molecule.id)} onclick={() => onadd('molecule', molecule.id)} title="Add {molecule.name}">
+              <button type="button" class="item" data-add="molecule:{molecule.id}" data-title={molecule.name} draggable="true" ondragstart={(e) => drag(e, 'molecule', molecule.id)} onclick={() => onadd('molecule', molecule.id)} title="Add {molecule.name}">
                 <ElementTile symbol={moleculeSymbol(molecule.name)} family="molecule" size="sm" />
                 <span class="text">
                   <span class="name">{molecule.name}</span>
@@ -85,7 +119,7 @@
           {#each group.atoms as atom (atom.id)}
             {@const blocked = unavailable[atom.id]}
             <li>
-              <button type="button" class="item" data-add="atom:{atom.id}" draggable={blocked ? 'false' : 'true'} aria-disabled={blocked ? 'true' : undefined} ondragstart={(e) => drag(e, 'atom', atom.id)} onclick={() => !blocked && onadd('atom', atom.id)} title={blocked ?? `Add ${atom.title} (${atom.id})`}>
+              <button type="button" class="item" data-add="atom:{atom.id}" data-title={atom.title} draggable={blocked ? 'false' : 'true'} aria-disabled={blocked ? 'true' : undefined} ondragstart={(e) => drag(e, 'atom', atom.id)} onclick={() => !blocked && onadd('atom', atom.id)} title={blocked ?? `Add ${atom.title} (${atom.id})`}>
                 <ElementTile symbol={atom.symbol} number={atom.number} family={atom.family} size="sm" />
                 <span class="text">
                   <span class="name">{atom.title}</span>
@@ -126,6 +160,8 @@
   }
   .search:focus-within {
     border-color: var(--ember);
+    outline: 2px solid var(--ember);
+    outline-offset: 1px;
   }
   .search input {
     flex: 1;

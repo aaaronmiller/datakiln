@@ -87,8 +87,8 @@
       // Remembering the last values is a convenience only.
     }
     try {
-      const start: Start = { inputs: sent, profile };
-      if (session.trim() !== '') start.session = session.trim();
+      // The session is always sent: an empty box means a fresh browser, even when the workflow names one.
+      const start: Start = { inputs: sent, profile, session: session.trim() };
       await onstart(start);
       open = false;
     } catch (err) {

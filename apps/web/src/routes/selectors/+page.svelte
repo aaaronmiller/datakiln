@@ -51,7 +51,8 @@
   let addKeyOpen = $state(false);
   let newKey = $state({ id: '', description: '', candidate: '' });
 
-  const dirty = $derived(JSON.stringify(registry) !== savedText);
+  // Nothing is unsaved until the registry has been read.
+  const dirty = $derived(!loading && JSON.stringify(registry) !== savedText);
   const issues = $derived<Issue[]>(loading ? [] : validateSelectors(registry));
   const site = $derived(registry.sites[siteId]);
   const key = $derived(site?.keys[keyId]);

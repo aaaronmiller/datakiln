@@ -361,6 +361,12 @@ export class Editor {
     if (!input) return;
     this.record(`input:${index}:${Object.keys(patch).join(',')}`);
     Object.assign(input, patch);
+    // A default typed into a text box is stored as the kind the input declares.
+    if (typeof input.default === 'string') {
+      const text = input.default.trim();
+      if (input.kind === 'number' && text !== '' && Number.isFinite(Number(text))) input.default = Number(text);
+      else if (input.kind === 'boolean' && (text === 'true' || text === 'false')) input.default = text === 'true';
+    }
     for (const key of ['default', 'description', 'source', 'options'] as const) {
       const v = input[key];
       if (v === undefined || v === '' || (Array.isArray(v) && v.length === 0)) delete input[key];
