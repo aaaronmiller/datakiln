@@ -17,7 +17,9 @@
     "typecheck": "tsc -p packages/schema && tsc -p packages/executor && tsc -p apps/server && tsc -p tests && bun run --filter '@datakiln/web' check",
     "test": "bun test packages tests/reference tests/api",
     "test:e2e": "bun test tests/e2e",
-    "test:all": "bun run typecheck && bun run build && bun test packages tests"
+    "test:all": "bun run typecheck && bun run build && bun test packages tests",
+    "screenshots": "bun run build && bun tests/screenshots.ts",
+    "browsers": "cd packages/executor && bunx playwright install chromium"
   },
   "devDependencies": {
     "@types/bun": "^1.2.0",

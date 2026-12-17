@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="color-scheme" content="dark" />
+    <title>DataKiln</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header>
+      <img src="icons/48.png" width="24" height="24" alt="" />
+      <h1>DataKiln</h1>
+      <span id="status" class="status" role="status">Connecting</span>
+    </header>
+
+    <main>
+      <section aria-labelledby="run-title">
+        <h2 id="run-title">Run with this page</h2>
+        <p id="page" class="page"></p>
+        <ul id="workflows" aria-live="polite"></ul>
+        <p id="empty" class="note" hidden></p>
+      </section>
+
+      <form id="ask" hidden aria-labelledby="ask-title">
+        <h2 id="ask-title"></h2>
+        <div id="fields"></div>
+        <div class="acts">
+          <button type="submit" class="primary">Start run</button>
+          <button type="button" id="ask-cancel">Back</button>
+        </div>
+      </form>
+
+      <section id="started" hidden aria-live="polite">
+        <h2>Run started</h2>
+        <p id="started-name"></p>
+        <a id="run-link" class="run-link" target="_blank" rel="noopener"></a>
+        <div class="acts"><button type="button" id="started-back">Back</button></div>
+      </section>
+
+      <p id="problem" class="problem" role="alert" hidden></p>
+
+      <section class="tools" aria-labelledby="tools-title">
+        <h2 id="tools-title">Selectors</h2>
+        <button type="button" id="pick">Pick an element on this page</button>
+        <p class="note">Offers alternative selectors for the element you click and saves them under a site and key.</p>
+      </section>
+
+      <details>
+        <summary>Service address</summary>
+        <form id="origin-form">
+          <label for="origin">Address of the DataKiln service on this computer</label>
+          <div class="inline">
+            <input id="origin" type="text" spellcheck="false" autocomplete="off" />
+            <button type="submit">Save</button>
+          </div>
+          <p id="origin-note" class="note"></p>
+        </form>
+        <a id="open-workbench" target="_blank" rel="noopener">Open the workbench</a>
+      </details>
+    </main>
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

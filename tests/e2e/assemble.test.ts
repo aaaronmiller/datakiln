@@ -92,19 +92,41 @@ describe('assembling the reference workflows in the workbench', () => {
     expect(molecule.steps.map((s) => s.policy ?? null)).toEqual(reference.steps.map((s) => s.policy ?? null));
   }, 120_000);
 
-  test('SPEC-073: the video transcript analysis, assembled on an empty canvas, compiles to the included plan and runs', async () => {
+  test('SPEC-073, SPEC-083: the video transcript analysis, assembled on an empty canvas, compiles to the included plan, runs, and shows each node\'s state as it changes', async () => {
     const reference = await included<Workflow>('workflows', 'youtube-transcript-analysis');
     workflows.set(reference.id, await assembleWorkflow(bench, reference, molecules));
     const { built, expected } = await comparablePlans(reference.id);
     expectSamePlan(built, expected);
 
+    // SPEC-083: note every state each node on the canvas passes through while the run executes,
+    // and whether the node carried that state as a word at that moment.
+    await bench.page.evaluate(() => {
+      const seen: Record<string, string[]> = {};
+      const observer = new MutationObserver((records) => {
+        for (const record of records) {
+          const node = record.target instanceof Element ? record.target.closest('[data-node]') : null;
+          const word = node?.getAttribute('data-state');
+          if (!node || !word) continue;
+          const labelled = (node.textContent ?? '').toLowerCase().includes(word);
+          (seen[node.getAttribute('data-node') ?? ''] ??= []).push(labelled ? word : `${word} without a label`);
+        }
+      });
+      observer.observe(document.querySelector('.canvas') ?? document.body, { subtree: true, attributes: true, attributeFilter: ['data-state'] });
+      (window as unknown as { nodeStates: typeof seen }).nodeStates = seen;
+    });
     const state = await runFromAssembler(bench, { url: VIDEO, provider: 'practice' });
     expect(state).toContain('succeeded');
+    const seen = await bench.page.evaluate(() => (window as unknown as { nodeStates: Record<string, string[]> }).nodeStates);
+    const everyState = Object.values(seen).flat();
+    expect(Object.keys(seen).length).toBe(reference.nodes.length);
+    expect(everyState.filter((word) => !['waiting', 'running', 'succeeded', 'failed', 'skipped'].includes(word))).toEqual([]);
+    expect(everyState).toContain('running');
+    for (const words of Object.values(seen)) expect(words.at(-1)).toBe('succeeded');
     const run = await lastRun(workflows.get(reference.id)!);
     const shippedRun = await shipped.run({ workflow_id: reference.id, inputs: { url: VIDEO, provider: 'practice' }, profile: 'practice' });
     expect(run.status).toBe('succeeded');
     expect(run.artifacts.map((a) => `${a.kind} ${a.name}`)).toEqual(shippedRun.artifacts.map((a) => `${a.kind} ${a.name}`));
-    // While the run executed, the canvas showed each node's state as a word, not only as a colour.
+    // When the run has ended, every node shows its final state as a word, not only as a colour.
     const states = await bench.page.locator('[data-node]').evaluateAll((nodes) => nodes.map((n) => [n.getAttribute('data-state'), (n.textContent ?? '').toLowerCase()] as const));
     expect(states.length).toBe(reference.nodes.length);
     for (const [word, text] of states) {

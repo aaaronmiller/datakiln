@@ -1,6 +1,6 @@
 ---
 date: 2026-12-17 09:45:00 UTC
-ver: 1.0.0
+ver: 1.1.0
 author: Claude Code (system-owned)
 model: claude-code
 tags: [datakiln, handoff, reset]
@@ -13,7 +13,7 @@ tags: [datakiln, handoff, reset]
 - **Inputs:** original documents under `docs/legacy/`; audit in `docs/AUDIT.md`; legacy code at commit `2591f2b`.
 - **Preparation results:** see `preparation.json` (four gates passed, two disclosures).
 - **Unresolved items:** live-site selector verification; deferred features in `intent.md` section 9.
-- **Next task:** the first unticked task in `tasks.md`.
+- **Next task:** none. All tasks are ticked with evidence. See "Next" in `ledger/standing.md` for what the operator does first.
 - **Initiation authority:** granted by the operator in the initiating request, for this repository, including implementation in the authoring session (ledger entry 4).
 
 A session resuming this work reads the standing file first and never needs the original conversation.

@@ -1,13 +1,13 @@
 ---
-date: 2026-12-17 09:20:00 UTC
-ver: 1.0.0
+date: 2026-12-17 12:10:00 UTC
+ver: 1.1.0
 author: Claude Code (system-derived)
 model: claude-code
 layer: derived
 tags: [datakiln, plan, architecture, bun, hono, sveltekit, playwright, schema, executor]
 ---
 
-# DataKiln Plan v1.0 (derived)
+# DataKiln Plan v1.1 (derived)
 
 ## 1. Derivation summary
 
@@ -222,3 +222,23 @@ Organising principle: the dependency arrow points only toward `packages/schema`.
 | P5. Local First, Transparent | PASS | CTX-008; loopback default. |
 | P6. Selectors Are Central, Versioned Data | PASS | CTX-006. |
 | P7. No Decorative Controls | PASS | SPEC-082 is tested by activating every control. |
+
+## 11. As-built amendments (v1.1)
+
+Sections 1 to 10 are the plan as derived before the build. Where the build chose differently, this section is authoritative. No amendment changes intent or a specification clause; each is recorded in the ledger.
+
+| Area | Planned | As built | Why |
+|------|---------|----------|-----|
+| Practice pages (CTX-007) | Served under `/sandbox/`; profile and practice model named `sandbox` | Served under `/practice/`; profile `practice`; model provider `practice`; code in `apps/server/src/practice/` | One plain word for the operator across the interface, documents and artifacts. Every artifact made this way is labelled as practice output. |
+| Molecule model (section 4) | One `output` | Named `outputs`, each bound to a step output; a step may carry `when` (a condition) and `input_from` (an earlier step) | The transcript molecule must hand back a title as well as the text, skip the consent step when no consent screen appears, and read two things from one page. |
+| Plan model (section 4) | `steps`, `groups` | Also `bodies` (the sub-plan of each Repeat step) and `settings` (profile, session, limits) | The executor needs nothing but the plan to run. |
+| Workflow inputs | Name, label, kind, default | Also `options` (a fixed list), `multiline` and `source` (what the extension supplies) | The run dialog and the extension are generated from the declaration. |
+| Workflow settings | Not detailed | `profile`, `session`, time limit | A workflow that needs a signed-in session says so itself. A run may override both; an explicitly empty session means a fresh browser. |
+| HTTP surface (section 5) | As listed | Adds `POST /workflows/import`, `GET /workflows/:id/plan`, `GET /workflows/:id/export`, `POST /molecules/validate`, molecule revisions, `POST /library/restore`, `POST /selectors/keys`, `POST /selectors/test`, `GET /queue`, `GET /runs/:id/plan`, `DELETE /runs/:id`, `GET|POST|DELETE /sessions...`. Practice pages at `/practice/*` | Each serves a control in the workbench or the extension. |
+| Runtime dependencies (section 7) | `hono`, `playwright` | Also `@anthropic-ai/sdk`, used only by the `anthropic` provider of the model atom | The provider's own client is the supported way to call it. For models that support it the request opts into the provider's server-side refusal fallback. |
+| Interface framework (CTX-011) | SvelteKit, Svelte 5 | SvelteKit 3.5 with Svelte 5.61 and Vite 8. Imports use `#lib/...` with explicit file extensions, as that major version requires | Current release at build time. |
+| Component library | Generated components from a registry | Components written and owned in the repository in the same style, under `apps/web/src/lib/components/{atoms,molecules,organisms}`, with tokens in `lib/styles/tokens.css` | The registry host was not reachable from the build environment. Owned components also keep the dependency list short. |
+| Interface dependencies | Svelte tooling and self-hosted fonts | Also `@lucide/svelte` (icons), `marked` and `dompurify` (rendering exported Markdown safely in the reader) | Needed by the artifact reader and the icon system. |
+| Extension (CTX-014) | `extension/` with a service route of its own | `apps/extension/`, no build step, no dedicated route: it calls `/workflows`, `/runs`, `/selectors` and `/selectors/keys`. The popup also opens as a page (`popup.html?tab=<id>`) | Fewer surfaces to keep in step. The page form is what lets a test drive the shipped popup code. |
+| Tests (section 9) | Beside each package, plus `tests/e2e` | Unit tests beside `packages/schema` and `packages/executor`; service tests in `tests/api`; reference runs in `tests/reference`; browser journeys in `tests/e2e` | Service and journey tests need the whole workspace. |
+| Contrast check (T013) | Unit test over token pairs | Measured on rendered screens in both themes | A token pair can pass while the rendered combination fails; the rendered check found one such case. |

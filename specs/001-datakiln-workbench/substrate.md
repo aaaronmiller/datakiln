@@ -1,6 +1,6 @@
 ---
 date: 2026-12-17 09:40:00 UTC
-ver: 1.0.0
+ver: 1.1.0
 author: Claude Code (declared on the operator's behalf)
 model: claude-code
 tags: [datakiln, substrate, honesty, self-location]
@@ -36,5 +36,5 @@ Empty ledger at preparation. Architecture selection is judgement plus the legacy
 
 - The reference workflows are proven against local practice pages that imitate the reference sites. They have not been run against the live sites from this environment: the network policy blocks both hosts, and the research site needs the operator's signed-in session. Selector candidates for the live sites come from the legacy live audit of June 2026 and public reports from 2026; they are plausible, not verified here.
 - The sign-in helper opens a visible browser window. This environment has no display, so that path is implemented but not exercised.
-- The browser extension's requests and selector generator are tested; loading the packed extension into a desktop browser is not exercised here.
+- The browser extension is loaded unpacked into headless Chromium by the end-to-end tests, which start runs from its popup code and save keys with its picker. The browser's own toolbar popup window cannot be driven by a test, so the popup is opened as a page; clicking the toolbar icon in a desktop browser is not exercised here.
 - Principle VIII (fresh-session initiation) is waived by the operator's instruction to finish without further intervention.

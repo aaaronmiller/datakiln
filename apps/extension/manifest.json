@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "DataKiln",
+  "version": "2.0.0",
+  "description": "Start a DataKiln workflow with the page you are on, and pick page elements for the selector lab.",
+  "action": {
+    "default_title": "DataKiln",
+    "default_popup": "popup.html",
+    "default_icon": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" }
+  },
+  "icons": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" },
+  "background": { "service_worker": "background.js", "type": "module" },
+  "permissions": ["activeTab", "scripting", "storage", "clipboardRead"],
+  "host_permissions": ["http://127.0.0.1/*", "http://localhost/*"],
+  "minimum_chrome_version": "116"
+}

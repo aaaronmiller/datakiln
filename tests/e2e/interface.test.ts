@@ -206,6 +206,29 @@ describe('the assembler', () => {
     expect(Math.max(...timings.select)).toBeLessThan(100);
     expect(Math.max(...timings.move)).toBeLessThan(100);
   }, 60_000);
+
+  test('a step the browser brings into view pans the canvas, leaving the canvas tools where they are', async () => {
+    await page.goto(`${origin}/workflows/transcript-to-research`);
+    await page.locator('[data-view="canvas"]').click();
+    const first = page.locator('[data-node]').first();
+    await first.waitFor();
+    const canvas = page.locator('.canvas');
+    const box = await canvas.boundingBox();
+    if (!box) throw new Error('The canvas is not on screen.');
+    // Push every step far off to the right, then bring one back the way focus or a search would.
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.wheel(-4000, -1500);
+    await page.waitForFunction(() => { const n = document.querySelector('[data-node]'); const c = document.querySelector('.canvas'); return !!n && !!c && n.getBoundingClientRect().left > c.getBoundingClientRect().right; });
+    await first.evaluate((node) => node.scrollIntoView({ block: 'center', inline: 'center' }));
+    await page.waitForFunction(() => { const c = document.querySelector('.canvas'); return !!c && c.scrollLeft === 0 && c.scrollTop === 0; });
+    const after = await page.evaluate(() => {
+      const c = document.querySelector('.canvas')!.getBoundingClientRect();
+      const n = document.querySelector('[data-node]')!.getBoundingClientRect();
+      const t = document.querySelector('.canvas .tools')!.getBoundingClientRect();
+      return { nodeInside: n.left >= c.left && n.right <= c.right && n.top >= c.top && n.bottom <= c.bottom, toolsInside: t.left >= c.left && t.right <= c.right && t.bottom <= c.bottom };
+    });
+    expect(after).toEqual({ nodeInside: true, toolsInside: true });
+  });
 });
 
 describe('runs, overview and navigation', () => {
@@ -235,6 +258,39 @@ describe('runs, overview and navigation', () => {
     await repair.click();
     await page.waitForURL(/\/selectors\?key=/);
     await page.locator('[data-key="youtube.show_transcript"][aria-pressed="true"]').waitFor();
+  }, 90_000);
+
+  test('SPEC-063: a run shows its files, renders a Markdown document with its metadata set apart, and downloads the file', async () => {
+    const run = await runToEnd({ workflow_id: 'youtube-transcript-analysis', inputs: { url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', provider: 'practice' }, profile: 'practice' });
+    expect(run.status).toBe('succeeded');
+    const documents = run.artifacts.filter((a) => a.name.endsWith('.md'));
+    expect(documents.length).toBe(2);
+
+    await page.goto(`${origin}/runs/${run.id}`);
+    const main = page.locator('main');
+    for (const document of documents) await main.getByText(document.name.split('/').at(-1)!, { exact: true }).first().waitFor();
+
+    // The document is rendered: its headings are headings, not pound signs.
+    const prose = page.locator('.prose');
+    await prose.waitFor();
+    expect(await prose.locator('h2').allTextContents()).toEqual(expect.arrayContaining(['Summary', 'Key points', 'Follow-up questions']));
+    expect(await prose.innerText()).not.toContain('## ');
+    // Its metadata block is shown as named fields beside the body, not as raw text.
+    const meta = page.locator('dl.meta');
+    const fields = await meta.locator('dt').allTextContents();
+    expect(fields).toEqual(expect.arrayContaining(['title', 'run_id', 'workflow_id', 'workflow_revision', 'selector_profile', 'source_url']));
+    expect(await meta.innerText()).toContain(run.id);
+    expect(await prose.innerText()).not.toContain('run_id');
+
+    // The download hands over the file exactly as it was written.
+    const [download] = await Promise.all([page.waitForEvent('download'), page.locator('article.reader').getByRole('link', { name: 'Download' }).click()]);
+    expect(download.suggestedFilename()).toMatch(/\.md$/);
+    const stream = await download.createReadStream();
+    let saved = '';
+    for await (const chunk of stream) saved += chunk.toString();
+    expect(saved.startsWith('---\n')).toBe(true);
+    expect(saved).toContain(`run_id: "${run.id}"`);
+    expect(saved).toContain('## Summary');
   }, 90_000);
 
   test('SPEC-086: the overview shows stored workflows, recent runs with their states, and the queue', async () => {

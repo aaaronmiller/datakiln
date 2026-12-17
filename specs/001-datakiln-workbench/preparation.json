@@ -1,18 +1,18 @@
 {
   "schemaVersion": 1,
-  "lifecycle": "specification-prepared",
+  "lifecycle": "implemented",
   "projectId": "001-datakiln-workbench",
   "buildRoot": ".",
   "artifacts": {
     "intent.md": "2c08f381d0f9574c7e616b5f714798d513c7d5ebbde49960244d0876f18dde4e",
     "spec.md": "4ef5c1090f0f2d638d65a76e4077e9446da80d9805a9822c765dc326f476fd8a",
-    "plan.md": "e84cc46b2c12a78fdecd9296bd87237c2044e5c7bf8ecc2f1ebd32b0d69af34f",
+    "plan.md": "b88029e5a70977693bedefbb326ab2cf9c9d1e804b14ed8ddb666efa5b16b873",
     "experience.md": "443a0f2de9ff2b0e573f5144baa983126abc87c24694f32513edc3b421099513",
-    "tasks.md": "5df7ea3d29122cfc675cb1540bd86d6b06b6b5975ffc835129ffaf1272950ff9",
-    "substrate.md": "bd3504a1ea2bcc0c635a82d6194df9dcca7c95bec26051c6a46de0dabd0f6437",
-    "traceability.md": "9a79bd35d629278ae91d9e495e8c7ea7388ac9ae3e94d44cdbefd08eda64bfd4",
-    "ledger/ledger.md": "4096f1cc2ce9b5710566aef4eafb58e2aa75beba1c639954f6f4212768902a1c",
-    "ledger/standing.md": "b5449b86a8efc9cb09bd2694374b2c86735c9822f9cee2a910193a33693dc822",
+    "tasks.md": "31c0b41f4ca6243a3dd88daa0beb85c04d67357e144aae7c48a44328aaf2b6db",
+    "substrate.md": "6fbd0cab843e8be49a8fe7784cc9a2bd2dc74fbc725c25527b1db92a0d311898",
+    "traceability.md": "4877e3d6b4dc52d66abd81ec019a3d47865fbdaf10f4a99067d9917313ca2758",
+    "ledger/ledger.md": "03237a0155a7d0e5c3643c48e8df1eaeb61ca9d51caf1f5e389034c0e7bc65ce",
+    "ledger/standing.md": "00f3efb5e4630f5bf00bfbb193f725983a183fecb2495eecdd4d54f83ae82c81",
     "../../.specify/memory/constitution.md": "4a68813b20dc2bdbab73dc9695052e366d0fc8941a1b25ae8965a16e7e739bd7"
   },
   "gates": {
@@ -39,10 +39,18 @@
       "command": "review of traceability.md",
       "observedAt": "2026-12-17T09:45:00Z",
       "evidence": "25 stories mapped to clauses and tasks; source disposition table covers every original document family. Depth check found no SHALL/MUST lines in the legacy sources, so the disposition map, not a line count, is the preservation evidence"
+    },
+    "implementation": {
+      "status": "passed",
+      "command": "bun run test:all",
+      "observedAt": "2026-12-17T12:20:00Z",
+      "evidence": "exit 0: typecheck clean, workbench built, 242 tests pass (213 unit and service, 29 end to end); all 63 clauses cited by at least one test; 19 of 19 tasks ticked with evidence"
     }
   },
   "disclosures": [
     "Held-out evaluation isolation not established: one session authored spec, evaluations and implementation.",
-    "Principle VIII waived by operator instruction."
+    "Principle VIII waived by operator instruction.",
+    "Live sites unverified: both hosts were unreachable from the build environment; runs are proven against practice pages hosted by the service.",
+    "The visible sign-in window is implemented but unexercised: the build environment has no display."
   ]
 }

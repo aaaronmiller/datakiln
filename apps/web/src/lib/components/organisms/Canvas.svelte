@@ -127,8 +127,20 @@
       if (event.ctrlKey || event.metaKey) zoomAt(event.clientX, event.clientY, Math.exp(-event.deltaY * 0.0022));
       else editor.view = { ...editor.view, x: editor.view.x - event.deltaX, y: editor.view.y - event.deltaY };
     };
+    // A browser scrolls a clipped box to bring a focused step into view. The canvas moves its content
+    // by panning, so that scroll is turned into a pan and the box is put back where it was.
+    const onscroll = (): void => {
+      if (!el || (el.scrollLeft === 0 && el.scrollTop === 0)) return;
+      editor.view = { ...editor.view, x: editor.view.x - el.scrollLeft, y: editor.view.y - el.scrollTop };
+      el.scrollLeft = 0;
+      el.scrollTop = 0;
+    };
     el.addEventListener('wheel', onwheel, { passive: false });
-    return () => el?.removeEventListener('wheel', onwheel);
+    el.addEventListener('scroll', onscroll);
+    return () => {
+      el?.removeEventListener('wheel', onwheel);
+      el?.removeEventListener('scroll', onscroll);
+    };
   });
 
   function backgroundDown(event: PointerEvent): void {

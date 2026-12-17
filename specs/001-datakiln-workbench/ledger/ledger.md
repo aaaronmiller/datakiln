@@ -1,6 +1,6 @@
 ---
-date: 2026-12-17 09:40:00 UTC
-ver: 1.0.0
+date: 2026-12-17 12:10:00 UTC
+ver: 1.1.0
 author: Claude Code (system-owned, append-only)
 model: claude-code
 tags: [datakiln, ledger, continuity]
@@ -48,4 +48,58 @@ tags: [datakiln, ledger, continuity]
 - What: Prior-art survey completed (Automa, Axiom, n8n, Skyvern, Stagehand, recorder tools; current video-page transcript structure).
 - Why: Phase 2 is mandatory.
 - Effect: `intent.md` section 10; seed selector candidates include both transcript layout generations.
+- Outcome: Done.
+
+## 8 5.1 outcome
+- What: Phases 1 to 4 built: shared schema package, executor with one handler per atom, service with file store, run queue and practice pages, and the included library (two molecules, three workflows, selector registry).
+- Why: Tasks T001 to T012.
+- Effect: Commits `476205c`, `d436990`, `cb50f04`. The three reference workflows run through the service under the practice profile and their files are checked (`tests/reference`).
+- Outcome: Done. Gates G-UNIT-SCHEMA, G-UNIT-EXEC, G-BROWSER, G-API, G-REFERENCE pass.
+
+## 9 5.2 decision
+- What: Naming and model changes made during the build: `sandbox` became `practice`; molecules gained named outputs, step conditions and `input_from`; the plan gained `bodies` and `settings`; inputs gained `options` and `source`.
+- Why: Each was forced by composing the reference workflows from generic primitives without special cases (project principle P2).
+- Effect: `plan.md` section 11. No intent or specification change.
+- Outcome: Done.
+
+## 10 5.3 decision
+- What: Interface components are written and owned in the repository instead of generated from a component registry. The model atom's `anthropic` provider uses the provider's own client and opts into its server-side refusal fallback where the model supports it.
+- Why: The registry host was unreachable from the build environment. The provider's client is its supported interface, and the fallback is that provider's recommended default.
+- Effect: `plan.md` section 11; `apps/web/src/lib/components/`; `packages/executor/src/handlers/providers/anthropic.ts`.
+- Outcome: Done. Disclosed to the operator in the delivery summary.
+
+## 11 5.4 outcome
+- What: Phase 5 built: the workbench (overview, workflow list, assembler with canvas and script views, library, molecule editor, run monitor, selector lab, settings) in two themes.
+- Why: Tasks T013 to T016.
+- Effect: Commit `472db26`. Reviewed against rendered screenshots at desktop, tablet and phone widths.
+- Outcome: Done.
+
+## 12 5.5 refinement
+- What: End-to-end tests written against the built workbench found and drove fixes for: a session form that relied on a browser validation bubble; the selector lab reporting unsaved changes while loading; accent text below the contrast floor in the light theme; search boxes without a focus ring; a horizontal overflow at phone width; a canvas zoom too small to read on first open; number and boolean input defaults saved as text; an empty session box not overriding a workflow's named session.
+- Why: Project principles P3 (evidence over presence) and P7 (no decorative controls).
+- Effect: Commit `cc3b54f`. `tests/e2e/assemble.test.ts` builds every included document from an empty library through the interface and compares plans; `interface.test.ts` and `accessibility.test.ts` cover SPEC-080 to SPEC-089.
+- Outcome: Done. Gate G-E2E passes.
+
+## 13 6.1 outcome
+- What: Phase 6 built: the browser extension (workflow launcher and element picker), the operator guide, the agent notes and a replacement pipeline.
+- Why: Tasks T018 and T019.
+- Effect: `apps/extension/`, `README.md`, `docs/GUIDE.md`, `AGENTS.md`, `.github/workflows/ci.yml`. The extension is loaded into Chromium by `tests/e2e/extension.test.ts`; a run started from its popup succeeds and keys saved by its picker reach the registry.
+- Outcome: Done. Gate G-ALL passes: 242 tests (213 unit and service, 29 end to end).
+
+## 14 6.2 refinement
+- What: Taking the documentation screenshots exposed a canvas fault: when a browser scrolled the clipped canvas to bring a focused step into view, the canvas content and its tools shifted out of place.
+- Why: Keyboard users reach off-screen steps with Tab, which triggers exactly that scroll.
+- Effect: The canvas turns such a scroll into a pan and resets the scroll position; a test in `interface.test.ts` covers it.
+- Outcome: Done.
+
+## 15 6.3 outcome
+- What: Known reach at delivery. Proven here: every clause, against the practice pages, in a real browser. Not proven here: the two live sites (both hosts are blocked by the build environment's network policy, and the research site needs the operator's signed-in session), and the visible sign-in window (no display).
+- Why: Constitution principle VII (honest substrate).
+- Effect: `substrate.md`, `README.md` section "Running on live sites", `standing.md`.
+- Outcome: Open until the operator's first live run.
+
+## 16 6.4 refinement
+- What: Three clauses (SPEC-050, SPEC-063, SPEC-083) were satisfied by the build but no test cited them by number. Explicit tests were added: the registry's shape and a step addressed by key; the run view's rendered document, metadata fields and download; and the states each canvas node passes through during a run.
+- Why: Constitution principle II (every clause bound to an evaluation) and project principle P3.
+- Effect: `tests/api/api.test.ts`, `tests/e2e/interface.test.ts`, `tests/e2e/assemble.test.ts`. `traceability.md` now carries a clause-to-test table generated from the tests; all 63 clauses are cited.
 - Outcome: Done.

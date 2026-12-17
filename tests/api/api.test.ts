@@ -183,6 +183,26 @@ describe('documents', () => {
     expect(explain(practiceRun)).toBe('succeeded');
   }, 60_000);
 
+  test('SPEC-050: one registry holds sites with a base address and keys with ordered alternatives, and a page step addresses an element by key', async () => {
+    const { registry } = (await service.api<{ registry: SelectorRegistry }>('/selectors')).body;
+    const sites = Object.values(registry.sites);
+    expect(sites.length).toBeGreaterThanOrEqual(2);
+    for (const site of sites) {
+      expect(site.base_url).toMatch(/^https?:\/\//);
+      const keys = Object.values(site.keys);
+      expect(keys.length).toBeGreaterThan(0);
+      for (const key of keys) {
+        expect(key.candidates.length).toBeGreaterThan(0);
+        expect(key.candidates.every((candidate) => typeof candidate === 'string' && candidate.trim() !== '')).toBe(true);
+      }
+    }
+    // A step that names only the key, never a selector, finds the element.
+    const byKey = flow('by-key', [atom('open', 'page.goto', { url: '{{sites.youtube.base_url}}/watch?v=dQw4w9WgXcQ' }), atom('title', 'page.extract', { target: '@youtube.video_title', what: 'text' }, 200)], [wire('open', 'url', 'title')]);
+    const run = await service.run({ workflow: byKey, profile: 'practice' });
+    expect(explain(run)).toBe('succeeded');
+    expect(String(run.steps.find((step) => step.step === 'title')?.outputs?.value ?? '')).toContain('Kiln');
+  }, 60_000);
+
   test('SPEC-055: saving the selector registry raises its version, and run records state the version and profile used', async () => {
     const before = (await service.api<{ registry: SelectorRegistry }>('/selectors')).body.registry;
     const edited = structuredClone(before);
