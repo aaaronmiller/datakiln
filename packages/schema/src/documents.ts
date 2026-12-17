@@ -83,6 +83,8 @@ export interface WorkflowInput {
   default?: unknown;
   description?: string;
   multiline?: boolean;
+  /** When present, the value must be one of these and the run dialog offers a list. */
+  options?: string[];
   /** What the browser extension may supply for this input. */
   source?: InputSource;
 }

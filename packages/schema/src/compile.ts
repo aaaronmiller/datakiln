@@ -199,7 +199,7 @@ export function workflowForMolecule(mol: Molecule): Workflow {
     })),
   ];
   wf.nodes = [
-    { id: 'incoming', kind: 'atom', ref: 'data.value', version: 1, params: { value: '{{inputs.input}}' }, position: { x: 80, y: 120 }, label: 'Incoming value' },
+    { id: 'incoming', kind: 'atom', ref: 'data.eval', version: 1, params: { expression: 'inputs.input' }, position: { x: 80, y: 120 }, label: 'Incoming value' },
     { id: 'molecule', kind: 'molecule', ref: mol.id, params: Object.fromEntries(mol.params.map((p) => [p.name, `{{inputs.p_${p.name}}}`])), position: { x: 380, y: 120 } },
   ];
   wf.edges = [{ id: 'e1', from: { node: 'incoming', port: 'value' }, to: { node: 'molecule', port: 'in' } }];

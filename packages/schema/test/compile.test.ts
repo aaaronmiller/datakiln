@@ -88,7 +88,7 @@ describe('plan derivation (SPEC-015)', () => {
     expect(validateWorkflow(solo, ctx)).toEqual([]);
     const result = compileWorkflow(solo, ctx);
     if (!result.ok) throw new Error('compile failed');
-    expect(planSequence(result.plan)).toEqual(['data.value', 'page.fill', 'page.press', 'page.extract']);
+    expect(planSequence(result.plan)).toEqual(['data.eval', 'page.fill', 'page.press', 'page.extract']);
     expect(solo.inputs.map((i) => i.name)).toEqual(['input', 'p_term']);
   });
 });

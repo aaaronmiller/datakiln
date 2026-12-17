@@ -14,3 +14,6 @@ export * from './validate.ts';
 export * from './compile.ts';
 export * from './fuse.ts';
 export * from './events.ts';
+export * from './api.ts';
+export * from './live.ts';
+export * from './normalize.ts';

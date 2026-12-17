@@ -688,7 +688,7 @@ export const ATOM_LIST = [
       system: field.text('Instructions', { default: '' }),
       json: field.boolean('Expect JSON', { default: false, help: 'Ask for JSON and parse the answer into the json output.' }),
       temperature: field.number('Temperature', { min: 0, max: 2, advanced: true }),
-      max_tokens: field.number('Maximum answer length (tokens)', { default: 4096, min: 1, max: 200_000, advanced: true }),
+      max_tokens: field.number('Maximum answer length (tokens)', { default: 16000, min: 1, max: 128_000, advanced: true, help: 'Counts the model\u2019s thinking as well as its answer.' }),
       base_url: field.string('Service address', { default: '', help: 'Only for openai_compatible services.', advanced: true }),
     },
     inputs: IN_ANY,

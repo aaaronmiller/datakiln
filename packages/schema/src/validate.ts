@@ -415,6 +415,9 @@ export function validateWorkflow(wf: Workflow, ctx: DocumentContext): Issue[] {
     if (inputNames.has(input.name)) push({ path, code: 'DUPLICATE_ID', message: `The input "${input.name}" is declared twice.` });
     inputNames.add(input.name);
     if (!isKind(input.kind)) push({ path, code: 'INPUT_INVALID', message: `The input "${input.name}" has an unknown data kind "${String(input.kind)}".` });
+    if (Array.isArray(input.options) && input.options.length > 0 && typeof input.default === 'string' && input.default !== '' && !input.options.includes(input.default)) {
+      push({ path, code: 'INPUT_INVALID', message: `The default of the input "${input.name}" is not one of its choices (${input.options.join(', ')}).` });
+    }
   });
 
   if (wf.nodes.length === 0) push({ path: 'nodes', code: 'EMPTY', message: 'This workflow has no steps yet.', hint: 'Add a step from the catalogue.' });

@@ -179,6 +179,9 @@ function prepareInputs(plan: Plan, given: Record<string, unknown>): Record<strin
         value = text;
       }
     }
+    if (input.options && input.options.length > 0 && !input.options.includes(String(value))) {
+      throw new KilnError('PARAM_INVALID', `The input "${input.label || input.name}" must be one of ${input.options.join(', ')}, not "${String(value)}".`);
+    }
     out[input.name] = value;
   }
   return out;
