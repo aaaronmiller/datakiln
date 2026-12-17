@@ -1,0 +1,6 @@
+# Domain tokens the harvester cannot infer; a hit in intent.md or spec.md is a leak.
+chromium
+sveltekit
+zod
+xyflow
+reactflow

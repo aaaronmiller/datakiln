@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "lifecycle": "specification-prepared",
+  "projectId": "001-datakiln-workbench",
+  "buildRoot": ".",
+  "artifacts": {
+    "intent.md": "2c08f381d0f9574c7e616b5f714798d513c7d5ebbde49960244d0876f18dde4e",
+    "spec.md": "4ef5c1090f0f2d638d65a76e4077e9446da80d9805a9822c765dc326f476fd8a",
+    "plan.md": "e84cc46b2c12a78fdecd9296bd87237c2044e5c7bf8ecc2f1ebd32b0d69af34f",
+    "experience.md": "443a0f2de9ff2b0e573f5144baa983126abc87c24694f32513edc3b421099513",
+    "tasks.md": "5df7ea3d29122cfc675cb1540bd86d6b06b6b5975ffc835129ffaf1272950ff9",
+    "substrate.md": "bd3504a1ea2bcc0c635a82d6194df9dcca7c95bec26051c6a46de0dabd0f6437",
+    "traceability.md": "9a79bd35d629278ae91d9e495e8c7ea7388ac9ae3e94d44cdbefd08eda64bfd4",
+    "ledger/ledger.md": "4096f1cc2ce9b5710566aef4eafb58e2aa75beba1c639954f6f4212768902a1c",
+    "ledger/standing.md": "b5449b86a8efc9cb09bd2694374b2c86735c9822f9cee2a910193a33693dc822",
+    "../../.specify/memory/constitution.md": "4a68813b20dc2bdbab73dc9695052e366d0fc8941a1b25ae8965a16e7e739bd7"
+  },
+  "gates": {
+    "constitution": {
+      "status": "passed",
+      "command": "spec-prep-speckit.py <root> --check",
+      "observedAt": "2026-12-17T09:45:00Z",
+      "evidence": "governance: OK; 17 principle headings"
+    },
+    "prerequisites": {
+      "status": "passed",
+      "command": "spec-prep-validate.py specs/001-datakiln-workbench",
+      "observedAt": "2026-12-17T09:45:00Z",
+      "evidence": "validation PASSED: layers separated, 63 clauses bound to external evals, spec in contact with context, continuity present, level declared; 118 tokens harvested"
+    },
+    "analysis": {
+      "status": "passed",
+      "command": "spec-prep-validate.py --trace; manual cross-check of plan Constitution Check against 17 headings",
+      "observedAt": "2026-12-17T09:45:00Z",
+      "evidence": "every SPEC cited by plan; one principle (VIII) recorded FAIL and waived by operator instruction, ledger entry 4"
+    },
+    "traceability": {
+      "status": "passed",
+      "command": "review of traceability.md",
+      "observedAt": "2026-12-17T09:45:00Z",
+      "evidence": "25 stories mapped to clauses and tasks; source disposition table covers every original document family. Depth check found no SHALL/MUST lines in the legacy sources, so the disposition map, not a line count, is the preservation evidence"
+    }
+  },
+  "disclosures": [
+    "Held-out evaluation isolation not established: one session authored spec, evaluations and implementation.",
+    "Principle VIII waived by operator instruction."
+  ]
+}
