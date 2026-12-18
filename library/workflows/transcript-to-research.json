@@ -1,0 +1,265 @@
+{
+  "schema": "datakiln.workflow/v1",
+  "id": "transcript-to-research",
+  "name": "Transcript to research digest",
+  "description": "Reads a video transcript, asks a model for follow-up questions, runs deep research on each question and saves one combined document.",
+  "tags": [
+    "youtube",
+    "gemini",
+    "chain",
+    "example"
+  ],
+  "revision": 1,
+  "inputs": [
+    {
+      "name": "url",
+      "label": "Video address",
+      "kind": "url",
+      "required": true,
+      "source": "url",
+      "description": "A link to the video."
+    },
+    {
+      "name": "max_questions",
+      "label": "Questions to research",
+      "kind": "number",
+      "default": 2,
+      "description": "How many of the follow-up questions to research. 0 researches all of them."
+    },
+    {
+      "name": "provider",
+      "label": "Model provider",
+      "kind": "text",
+      "default": "gemini",
+      "options": [
+        "gemini",
+        "anthropic",
+        "openai_compatible",
+        "practice"
+      ],
+      "description": "Which model service writes the follow-up questions. \"practice\" needs no key."
+    }
+  ],
+  "nodes": [
+    {
+      "id": "transcript",
+      "kind": "molecule",
+      "ref": "youtube-open-transcript",
+      "label": "Read the transcript",
+      "params": {
+        "url": "{{inputs.url}}"
+      },
+      "position": {
+        "x": 80,
+        "y": 200
+      }
+    },
+    {
+      "id": "prompt",
+      "kind": "atom",
+      "ref": "data.template",
+      "version": 1,
+      "label": "Ask for questions",
+      "params": {
+        "template": "Read the transcript of the video \"{{steps.transcript.title}}\".\n\nReply with JSON only, in this form:\n{\"summary\": \"two or three sentences\", \"questions\": [\"a follow-up question worth researching\", \"...\"]}\n\nGive three to five questions. Each must make sense on its own, without the video.\n\nTranscript:\n\n{{input}}"
+      },
+      "position": {
+        "x": 420,
+        "y": 200
+      }
+    },
+    {
+      "id": "ask",
+      "kind": "atom",
+      "ref": "ai.generate",
+      "version": 1,
+      "label": "Get questions",
+      "params": {
+        "provider": "{{inputs.provider}}",
+        "model": "",
+        "prompt": "{{input}}",
+        "system": "You reply with valid JSON and nothing else.",
+        "json": true,
+        "max_tokens": 16000,
+        "base_url": ""
+      },
+      "position": {
+        "x": 760,
+        "y": 200
+      }
+    },
+    {
+      "id": "questions",
+      "kind": "atom",
+      "ref": "data.eval",
+      "version": 1,
+      "label": "Take the questions",
+      "params": {
+        "expression": "input.questions"
+      },
+      "position": {
+        "x": 1100,
+        "y": 200
+      }
+    },
+    {
+      "id": "research",
+      "kind": "atom",
+      "ref": "flow.each",
+      "version": 1,
+      "label": "Research each question",
+      "params": {
+        "items": "{{input}}",
+        "molecule": "gemini-deep-research",
+        "bindings": {
+          "prompt": "{{item}}"
+        },
+        "max_items": "{{inputs.max_questions}}",
+        "on_item_error": "fail"
+      },
+      "position": {
+        "x": 1440,
+        "y": 200
+      }
+    },
+    {
+      "id": "combine",
+      "kind": "atom",
+      "ref": "data.join",
+      "version": 1,
+      "label": "Join the reports",
+      "params": {
+        "items": "{{input}}",
+        "separator": "\\n\\n---\\n\\n",
+        "item_template": "{{item}}"
+      },
+      "position": {
+        "x": 1780,
+        "y": 200
+      }
+    },
+    {
+      "id": "document",
+      "kind": "atom",
+      "ref": "data.template",
+      "version": 1,
+      "label": "Lay out the digest",
+      "params": {
+        "template": "# Research digest: {{steps.transcript.title}}\n\nSource: {{inputs.url}}\n\n## Summary of the video\n\n{{steps.ask.json.summary}}\n\n## Questions researched ({{steps.research.count}})\n\n{{steps.questions.value | join(\"\\n\")}}\n\n---\n\n{{input}}"
+      },
+      "position": {
+        "x": 2120,
+        "y": 200
+      }
+    },
+    {
+      "id": "save_digest",
+      "kind": "atom",
+      "ref": "io.export",
+      "version": 1,
+      "label": "Save the digest",
+      "params": {
+        "content": "{{input}}",
+        "name": "{{steps.transcript.title | slug(60)}}-research-digest",
+        "format": "md_yaml",
+        "title": "Research digest: {{steps.transcript.title}}",
+        "tags": "youtube, gemini, digest",
+        "metadata": {
+          "source_url": "{{inputs.url}}",
+          "questions_researched": "{{steps.research.count}}"
+        },
+        "folder": "",
+        "to_vault": false,
+        "vault_folder": ""
+      },
+      "position": {
+        "x": 2460,
+        "y": 200
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "from": {
+        "node": "transcript",
+        "port": "transcript"
+      },
+      "to": {
+        "node": "prompt",
+        "port": "in"
+      }
+    },
+    {
+      "id": "e2",
+      "from": {
+        "node": "prompt",
+        "port": "value"
+      },
+      "to": {
+        "node": "ask",
+        "port": "in"
+      }
+    },
+    {
+      "id": "e3",
+      "from": {
+        "node": "ask",
+        "port": "json"
+      },
+      "to": {
+        "node": "questions",
+        "port": "in"
+      }
+    },
+    {
+      "id": "e4",
+      "from": {
+        "node": "questions",
+        "port": "value"
+      },
+      "to": {
+        "node": "research",
+        "port": "in"
+      }
+    },
+    {
+      "id": "e5",
+      "from": {
+        "node": "research",
+        "port": "items"
+      },
+      "to": {
+        "node": "combine",
+        "port": "in"
+      }
+    },
+    {
+      "id": "e6",
+      "from": {
+        "node": "combine",
+        "port": "value"
+      },
+      "to": {
+        "node": "document",
+        "port": "in"
+      }
+    },
+    {
+      "id": "e7",
+      "from": {
+        "node": "document",
+        "port": "value"
+      },
+      "to": {
+        "node": "save_digest",
+        "port": "in"
+      }
+    }
+  ],
+  "settings": {
+    "session": "google"
+  },
+  "created_at": "2026-01-01T00:00:00.000Z",
+  "updated_at": "2026-01-01T00:00:00.000Z"
+}

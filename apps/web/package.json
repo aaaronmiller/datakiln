@@ -1,0 +1,33 @@
+{
+  "name": "@datakiln/web",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#lib/*": "./src/lib/*"
+  },
+  "scripts": {
+    "dev": "vite dev --port 5173",
+    "build": "vite build",
+    "preview": "vite preview",
+    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json"
+  },
+  "dependencies": {
+    "@datakiln/schema": "workspace:*",
+    "@fontsource-variable/bricolage-grotesque": "^5.3.2",
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@fontsource/ibm-plex-sans": "^5.3.1",
+    "@lucide/svelte": "^1.94.0",
+    "dompurify": "^3.5.1",
+    "marked": "^18.4.2"
+  },
+  "devDependencies": {
+    "@sveltejs/adapter-static": "^4.0.1",
+    "@sveltejs/kit": "^3.5.3",
+    "@sveltejs/vite-plugin-svelte": "^7.3.3",
+    "svelte": "^5.61.1",
+    "svelte-check": "^4.8.1",
+    "typescript": "^5.9",
+    "vite": "^8.4.4"
+  }
+}

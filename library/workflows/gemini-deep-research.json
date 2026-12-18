@@ -1,0 +1,80 @@
+{
+  "schema": "datakiln.workflow/v1",
+  "id": "gemini-deep-research",
+  "name": "Deep research report",
+  "description": "Runs deep research on a topic in the assistant’s own page and saves the report as a Markdown note.",
+  "tags": [
+    "gemini",
+    "research",
+    "example"
+  ],
+  "revision": 1,
+  "inputs": [
+    {
+      "name": "topic",
+      "label": "Research topic",
+      "kind": "text",
+      "required": true,
+      "multiline": true,
+      "source": "selection",
+      "description": "What to research. Selected text on a page can be sent here from the browser extension."
+    }
+  ],
+  "nodes": [
+    {
+      "id": "research",
+      "kind": "molecule",
+      "ref": "gemini-deep-research",
+      "label": "Research the topic",
+      "params": {
+        "prompt": "{{inputs.topic}}"
+      },
+      "position": {
+        "x": 80,
+        "y": 160
+      }
+    },
+    {
+      "id": "save_report",
+      "kind": "atom",
+      "ref": "io.export",
+      "version": 1,
+      "label": "Save the report",
+      "params": {
+        "content": "{{input}}",
+        "name": "{{inputs.topic | truncate(60) | slug(60)}}-research",
+        "format": "md_yaml",
+        "title": "Research: {{inputs.topic | truncate(80)}}",
+        "tags": "gemini, deep-research",
+        "metadata": {
+          "topic": "{{inputs.topic | truncate(200)}}"
+        },
+        "folder": "",
+        "to_vault": false,
+        "vault_folder": ""
+      },
+      "position": {
+        "x": 440,
+        "y": 160
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "from": {
+        "node": "research",
+        "port": "report"
+      },
+      "to": {
+        "node": "save_report",
+        "port": "in"
+      }
+    }
+  ],
+  "settings": {
+    "session": "google"
+  },
+  "created_at": "2026-01-01T00:00:00.000Z",
+  "updated_at": "2026-01-01T00:00:00.000Z"
+}

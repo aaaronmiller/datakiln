@@ -1,0 +1,24 @@
+# Names and ordinary words that must appear in the human layers. One token per line.
+# Product and site names the operator uses:
+DataKiln
+Gemini
+Obsidian
+Markdown
+YouTube
+# The operator's own vocabulary for the layered units:
+atoms
+# Ordinary English words that the derived layer also happens to use as identifiers:
+page
+data
+flow
+issue
+timeout
+blocked
+cancelled
+# Provenance citations of the operator's original documents (intent section 13):
+consolidated-contract.md
+consolidated-prd.md
+data_kiln_spec_v40.md
+early-directives.md
+project-handoff.md
+workflow_model.md

@@ -1,0 +1,12 @@
+{
+  "name": "@datakiln/tests",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@datakiln/executor": "workspace:*",
+    "@datakiln/schema": "workspace:*",
+    "@datakiln/server": "workspace:*",
+    "playwright": "1.63.0"
+  }
+}

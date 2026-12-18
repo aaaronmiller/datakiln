@@ -1,0 +1,158 @@
+{
+  "schema": "datakiln.molecule/v1",
+  "id": "youtube-open-transcript",
+  "name": "Read a video transcript",
+  "description": "Opens a video page, opens its transcript panel and reads every line. Works from any form of video link.",
+  "site": "youtube",
+  "tags": [
+    "youtube",
+    "transcript"
+  ],
+  "revision": 1,
+  "params": [
+    {
+      "name": "url",
+      "label": "Video address",
+      "type": "string",
+      "required": true,
+      "help": "A link to the video, in any of the usual forms."
+    }
+  ],
+  "steps": [
+    {
+      "id": "video_id",
+      "atom": "data.regex",
+      "atom_version": 1,
+      "label": "Find the video identifier",
+      "params": {
+        "text": "{{params.url}}",
+        "pattern": "(?:[?&]v=|youtu\\.be/|/shorts/|/embed/|/live/)([A-Za-z0-9_-]{11})",
+        "flags": "",
+        "group": 1
+      }
+    },
+    {
+      "id": "bad_link",
+      "atom": "flow.fail",
+      "atom_version": 1,
+      "label": "Stop if it is not a video link",
+      "when": "!steps.video_id.matched",
+      "params": {
+        "message": "This does not look like a video link: {{params.url}}"
+      }
+    },
+    {
+      "id": "open",
+      "atom": "page.goto",
+      "atom_version": 1,
+      "label": "Open the video page",
+      "params": {
+        "url": "{{sites.youtube.base_url}}/watch?v={{steps.video_id.value}}",
+        "wait_until": "domcontentloaded"
+      }
+    },
+    {
+      "id": "consent",
+      "atom": "page.click",
+      "atom_version": 1,
+      "label": "Decline cookies if asked",
+      "params": {
+        "target": "@youtube.consent_reject",
+        "optional": true
+      }
+    },
+    {
+      "id": "title",
+      "atom": "page.extract",
+      "atom_version": 1,
+      "label": "Read the title",
+      "params": {
+        "target": "@youtube.video_title",
+        "what": "text"
+      }
+    },
+    {
+      "id": "expand",
+      "atom": "page.click",
+      "atom_version": 1,
+      "label": "Expand the description",
+      "params": {
+        "target": "@youtube.description_expand",
+        "optional": true
+      }
+    },
+    {
+      "id": "show",
+      "atom": "page.click",
+      "atom_version": 1,
+      "label": "Open the transcript",
+      "params": {
+        "target": "@youtube.show_transcript"
+      }
+    },
+    {
+      "id": "wait_lines",
+      "atom": "page.wait_for",
+      "atom_version": 1,
+      "label": "Wait for the first line",
+      "params": {
+        "target": "@youtube.transcript_segments",
+        "state": "attached"
+      }
+    },
+    {
+      "id": "wait_settled",
+      "atom": "page.wait_for",
+      "atom_version": 1,
+      "label": "Wait until every line has loaded",
+      "params": {
+        "target": "@youtube.transcript_panel",
+        "state": "stable",
+        "stable_ms": 1000
+      }
+    },
+    {
+      "id": "lines",
+      "atom": "page.extract",
+      "atom_version": 1,
+      "label": "Read every line",
+      "params": {
+        "target": "@youtube.transcript_segments",
+        "what": "text",
+        "all": true,
+        "separator": "\\n"
+      }
+    },
+    {
+      "id": "tidy",
+      "atom": "data.clean",
+      "atom_version": 1,
+      "label": "Tidy the text",
+      "params": {
+        "text": "{{input}}",
+        "collapse_whitespace": true,
+        "strip_timestamps": true,
+        "dedupe_lines": true
+      }
+    }
+  ],
+  "outputs": [
+    {
+      "name": "transcript",
+      "from": "tidy.value",
+      "kind": "text"
+    },
+    {
+      "name": "title",
+      "from": "title.value",
+      "kind": "text"
+    },
+    {
+      "name": "url",
+      "from": "open.url",
+      "kind": "url"
+    }
+  ],
+  "created_at": "2026-01-01T00:00:00.000Z",
+  "updated_at": "2026-01-01T00:00:00.000Z"
+}
