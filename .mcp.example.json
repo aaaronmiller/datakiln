@@ -31,7 +31,7 @@
       "args": [
         "mcp-server-sentry",
         "--auth-token",
-        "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"
+        "EXAMPLE_FAKE_TOKEN"
       ],
       "env": {
         "PATH": "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
