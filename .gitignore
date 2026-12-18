@@ -37,3 +37,6 @@ Thumbs.db
 # Logs
 *.log
 logs/
+
+# Local MCP configuration (holds access tokens); copy .mcp.example.json to .mcp.json
+.mcp.json
