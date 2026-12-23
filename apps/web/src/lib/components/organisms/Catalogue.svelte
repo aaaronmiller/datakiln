@@ -8,7 +8,7 @@
   import ElementTile from '#lib/components/atoms/ElementTile.svelte';
   import Kbd from '#lib/components/atoms/Kbd.svelte';
   import { library } from '#lib/state/library.svelte.ts';
-  import { moleculeSymbol } from '#lib/util/chem.ts';
+  import { atomDoes, moleculeSymbol } from '#lib/util/chem.ts';
 
   type Props = {
     onadd: (kind: 'atom' | 'molecule', ref: string) => void;
@@ -97,7 +97,7 @@
           {#each molecules as molecule (molecule.id)}
             <li>
               <button type="button" class="item" data-add="molecule:{molecule.id}" data-title={molecule.name} draggable="true" ondragstart={(e) => drag(e, 'molecule', molecule.id)} onclick={() => onadd('molecule', molecule.id)} title="Add {molecule.name}">
-                <ElementTile symbol={moleculeSymbol(molecule.name)} family="molecule" size="sm" />
+                <ElementTile symbol={moleculeSymbol(molecule.name)} does="molecule" size="sm" />
                 <span class="text">
                   <span class="name">{molecule.name}</span>
                   <span class="sum mono">{formula(molecule)}</span>
@@ -120,7 +120,7 @@
             {@const blocked = unavailable[atom.id]}
             <li>
               <button type="button" class="item" data-add="atom:{atom.id}" data-title={atom.title} draggable={blocked ? 'false' : 'true'} aria-disabled={blocked ? 'true' : undefined} ondragstart={(e) => drag(e, 'atom', atom.id)} onclick={() => !blocked && onadd('atom', atom.id)} title={blocked ?? `Add ${atom.title} (${atom.id})`}>
-                <ElementTile symbol={atom.symbol} number={atom.number} family={atom.family} size="sm" />
+                <ElementTile symbol={atom.symbol} number={atom.number} does={atomDoes(atom.id)} size="sm" />
                 <span class="text">
                   <span class="name">{atom.title}</span>
                   <span class="sum">{blocked ?? atom.summary}</span>
@@ -201,21 +201,6 @@
     height: 8px;
     border-radius: 2px;
     background: var(--fam, var(--ink-3));
-  }
-  h3.page {
-    --fam: var(--fam-page);
-  }
-  h3.data {
-    --fam: var(--fam-data);
-  }
-  h3.flow {
-    --fam: var(--fam-flow);
-  }
-  h3.ai {
-    --fam: var(--fam-ai);
-  }
-  h3.io {
-    --fam: var(--fam-io);
   }
   h3.molecule {
     --fam: var(--ink);

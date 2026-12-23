@@ -112,7 +112,7 @@
     {#key node.id}
       <div class="body" data-inspect={node.id}>
         <header>
-          <ElementTile symbol={tile.symbol} number={tile.number} family={tile.family} size="lg" />
+          <ElementTile symbol={tile.symbol} number={tile.number} does={tile.does} size="lg" />
           <div class="head-text">
             <p class="eyebrow">{node.kind === 'molecule' ? 'Molecule' : 'Primitive'}</p>
             <h2>{shape?.title ?? node.ref}</h2>

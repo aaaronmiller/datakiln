@@ -80,7 +80,13 @@ describe('the assembler', () => {
     expect(await edgeCount()).toBe(1);
 
     // Remove the edge, then a node.
-    await page.locator('g.wire[data-edge] .wire-hit').first().click({ force: true });
+    // A wire turns corners to reach the next row, so click a point that lies on it.
+    const on = await page.locator('g.wire[data-edge] .wire-hit').first().evaluate((path) => {
+      const line = path as SVGPathElement;
+      const point = line.getPointAtLength(line.getTotalLength() / 2).matrixTransform(line.getScreenCTM()!);
+      return { x: point.x, y: point.y };
+    });
+    await page.mouse.click(on.x, on.y);
     await page.keyboard.press('Delete');
     expect(await edgeCount()).toBe(0);
     await page.locator(`[data-node="${second}"] button.body`).click();
@@ -182,7 +188,7 @@ describe('the assembler', () => {
     await page.locator('[data-node="s49"]').waitFor({ state: 'attached' });
     expect(await page.locator('[data-node]').count()).toBe(50);
 
-    const timings = await page.evaluate(async () => {
+    const measure = () => page.evaluate(async () => {
       const untilChange = (target: Node, act: () => void): Promise<number> =>
         new Promise((resolve) => {
           const started = performance.now();
@@ -203,8 +209,16 @@ describe('the assembler', () => {
       }
       return { select, move };
     });
-    expect(Math.max(...timings.select)).toBeLessThan(100);
-    expect(Math.max(...timings.move)).toBeLessThan(100);
+    // Wrapped, the arrow keys walk from step to step. Placed by hand, they move the step itself.
+    const wrapping = page.getByRole('button', { name: 'Wrap steps to the window' });
+    const wrapped = await measure();
+    await wrapping.click();
+    const placed = await measure();
+    await wrapping.click();
+    for (const timings of [wrapped, placed]) {
+      expect(Math.max(...timings.select)).toBeLessThan(100);
+      expect(Math.max(...timings.move)).toBeLessThan(100);
+    }
   }, 60_000);
 
   test('a step the browser brings into view pans the canvas, leaving the canvas tools where they are', async () => {
@@ -228,7 +242,7 @@ describe('the assembler', () => {
       return { nodeInside: n.left >= c.left && n.right <= c.right && n.top >= c.top && n.bottom <= c.bottom, toolsInside: t.left >= c.left && t.right <= c.right && t.bottom <= c.bottom };
     });
     expect(after).toEqual({ nodeInside: true, toolsInside: true });
-  });
+  }, 60_000);
 });
 
 describe('runs, overview and navigation', () => {

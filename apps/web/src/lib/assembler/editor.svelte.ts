@@ -24,7 +24,6 @@ import {
   fuseChain,
   isAssignable,
   isSimpleChain,
-  layout,
   nodeShape,
   nodeStates,
   renameNode,
@@ -32,6 +31,7 @@ import {
   uniqueId,
   validateWorkflow,
   wouldCycle,
+  wrapLayout,
 } from '@datakiln/schema';
 import { api, followRun } from '#lib/api.ts';
 import type { RefOption } from '#lib/components/molecules/RefMenu.svelte';
@@ -306,10 +306,14 @@ export class Editor {
     this.moveBy(this.selection, dx, dy);
   }
 
-  tidy(): void {
+  /** Set the stored positions out in columns, leaving room for the height each node is drawn at. */
+  tidy(size: (id: string) => { width: number; height: number }): void {
     this.record();
-    const positions = layout(this.doc, { dx: NODE_W + 68, dy: NODE_H + 64 });
-    for (const node of this.doc.nodes) node.position = positions[node.id] ?? node.position;
+    const { boxes } = wrapLayout(this.doc, { width: Infinity, gapX: 68, gapY: 64, lane: 64, size });
+    for (const node of this.doc.nodes) {
+      const box = boxes[node.id];
+      if (box) node.position = { x: 80 + box.x, y: 80 + box.y };
+    }
   }
 
   /** In a workflow that is one straight list, move a step one place earlier or later. */
@@ -463,14 +467,14 @@ export class Editor {
   }
 }
 
-/** Where a node's ports sit, in canvas coordinates. */
-export function inputPoint(node: Node): { x: number; y: number } {
-  return { x: node.position.x, y: node.position.y + NODE_H / 2 };
+/** Where a node's ports sit, in canvas coordinates: beside its header, wherever it is drawn. */
+export function inputPoint(box: { x: number; y: number }): { x: number; y: number } {
+  return { x: box.x, y: box.y + NODE_H / 2 };
 }
 
-export function outputPoint(node: Node, index: number, count: number): { x: number; y: number } {
-  const top = node.position.y + NODE_H / 2 - ((count - 1) * PORT_GAP) / 2;
-  return { x: node.position.x + NODE_W, y: top + index * PORT_GAP };
+export function outputPoint(box: { x: number; y: number; width: number }, index: number, count: number): { x: number; y: number } {
+  const top = box.y + NODE_H / 2 - ((count - 1) * PORT_GAP) / 2;
+  return { x: box.x + box.width, y: top + index * PORT_GAP };
 }
 
 export function wirePath(a: { x: number; y: number }, b: { x: number; y: number }): string {

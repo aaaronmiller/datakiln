@@ -1,26 +1,26 @@
 <script lang="ts">
-  import type { Family } from '@datakiln/schema';
+  import type { Does } from '#lib/util/chem.ts';
 
   type Props = {
     symbol: string;
     /** Atomic number of a primitive. Molecules have none. */
     number?: number;
-    family?: Family | 'molecule';
+    /** Chooses the colour. */
+    does: Does | 'molecule';
     size?: 'xs' | 'sm' | 'md' | 'lg';
     title?: string;
   };
 
-  let { symbol, number, family = 'page', size = 'md', title }: Props = $props();
+  let { symbol, number, does, size = 'md', title }: Props = $props();
 </script>
 
-<span class="tile {size} {family}" {title} aria-hidden={title ? undefined : 'true'}>
+<span class="tile {size}" data-does={does} {title} aria-hidden={title ? undefined : 'true'}>
   {#if number !== undefined && size !== 'xs'}<span class="n">{number}</span>{/if}
   <span class="s">{symbol}</span>
 </span>
 
 <style>
   .tile {
-    --hue: var(--fam-page);
     position: relative;
     flex: none;
     display: inline-grid;
@@ -36,20 +36,7 @@
     font-family: var(--font-display);
     line-height: 1;
   }
-  .data {
-    --hue: var(--fam-data);
-  }
-  .flow {
-    --hue: var(--fam-flow);
-  }
-  .ai {
-    --hue: var(--fam-ai);
-  }
-  .io {
-    --hue: var(--fam-io);
-  }
-  .molecule {
-    --hue: var(--ink-2);
+  .tile[data-does='molecule'] {
     border-style: double;
     border-width: 3px;
   }

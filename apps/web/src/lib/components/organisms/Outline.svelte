@@ -83,7 +83,7 @@
         <li data-row={row.node.id} class:selected={editor.selection.includes(row.node.id)} data-state={editor.states[row.node.id]}>
           <button type="button" class="row" aria-pressed={editor.selection.includes(row.node.id)} onclick={(e) => editor.select(row.node.id, e.shiftKey || e.metaKey || e.ctrlKey)} onkeydown={(e) => key(row.node.id, e)}>
             <span class="n mono">{String(row.index + 1).padStart(2, '0')}</span>
-            <ElementTile symbol={row.tile.symbol} number={row.tile.number} family={row.tile.family} size="sm" />
+            <ElementTile symbol={row.tile.symbol} number={row.tile.number} does={row.tile.does} size="sm" />
             <span class="text">
               <span class="title">{row.title}</span>
               <span class="detail mono">{row.detail || row.node.ref}</span>

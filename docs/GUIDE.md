@@ -13,7 +13,7 @@ This guide covers the whole workbench: building a workflow, saving a reusable mo
 
 ## 1. The vocabulary
 
-- **Atom.** One primitive step. Each has a two-letter symbol, a family colour, typed input and output ports, and parameters. The Library screen lists all 34.
+- **Atom.** One primitive step. Each has a two-letter symbol, a colour for what it does, typed input and output ports, and parameters. The Library screen lists all 34, grouped by family.
 - **Molecule.** A saved sequence of atoms that behaves as one step, for example *Read a video transcript*. It declares parameters (what the caller supplies) and outputs (what it hands back).
 - **Workflow.** A graph of atom and molecule steps, with declared inputs (what a run asks for) and settings (which selector profile and browser session to use).
 - **Selector key.** A name such as `@youtube.transcript_segments` that stands for an ordered list of alternative selectors. Steps refer to keys, so a site change is repaired in one place.
@@ -28,6 +28,19 @@ This guide covers the whole workbench: building a workflow, saving a reusable mo
 | Model | Ask model |
 | Output | Export file, Web request, Log |
 
+A step's colour says what it does, which is not always its family.
+
+| Colour | Atoms |
+|--------|-------|
+| Open (blue) | Open address, Web request |
+| Act (orange) | Click, Fill, Press key, Choose option, Hover, Scroll, Attach file |
+| Wait (grey) | Wait for, Pause |
+| Read (teal) | Extract, Copy via control, Capture image |
+| Control (yellow) | Assert, Branch, Repeat, Stop with error |
+| Reshape (violet) | every Data atom |
+| Ask AI (pink) | Ask model |
+| Save (green) | Export file, Log |
+
 ## 2. Build a workflow
 
 ![The script view lists the same workflow in run order](screenshots/assembler-script.jpg)
@@ -39,6 +52,14 @@ This guide covers the whole workbench: building a workflow, saving a reusable mo
 5. With no step selected, the right-hand panel shows the workflow itself. Declare its **inputs** there and choose a default selector profile and browser session.
 6. Watch the drawer at the bottom. **Issues** lists anything that would stop a run, each with a link to the step. **Plan** shows the exact order the executor will follow.
 7. Press **Save** (`Ctrl+S`), then **Run** (`Ctrl+Enter`).
+
+### The canvas
+
+Steps read left to right and carry on to a new row when the next one does not fit, so a long workflow needs no sideways scrolling. The rows re-arrange when the window or the panels change size. A wire that leaves its row is marked with a down arrow.
+
+A molecule is shown open, with the steps it runs inside it. The arrow button on its header closes and reopens it, and the choice is remembered for that workflow. During a run each inner step shows its own state. Output port names appear when you point at or select a step.
+
+Wrapping only changes how the workflow is drawn. To arrange steps yourself, turn off **Wrap steps to the window** at the bottom left of the canvas: steps can then be dragged, and **Tidy the layout** sets them out again in columns. Those positions are saved with the workflow.
 
 The **Canvas** and **Script** buttons switch between the graph and an ordered outline of the same document. Both edit the same thing. The script view is the quicker one for linear work and is fully usable from the keyboard.
 
@@ -70,7 +91,7 @@ Conditions (Branch, Assert, Filter list, Compute) use a small expression languag
 | `Ctrl+Z`, `Ctrl+Shift+Z` | Undo, redo. |
 | `Ctrl+D`, `Delete` | Duplicate, remove the selection. |
 | `[`, `]` | Select the previous or next step in run order. |
-| Arrow keys on a step | Move it on the canvas (hold Shift for larger moves). |
+| Arrow keys on a step | With wrapping on, go to the neighbouring step or row. With it off, move the step (hold Shift for larger moves). |
 | `Alt+Up`, `Alt+Down` in the script view | Move a step earlier or later. |
 
 On macOS use `Cmd` in place of `Ctrl`.

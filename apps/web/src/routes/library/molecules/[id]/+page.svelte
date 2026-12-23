@@ -399,7 +399,7 @@
               <li data-step={s.id} class:selected={selected === s.id}>
                 <button type="button" class="row" aria-pressed={selected === s.id} onclick={() => ((selected = s.id), (pane = 'inspect'))} onkeydown={(e) => rowKey(s.id, e)}>
                   <span class="n mono">{String(i + 1).padStart(2, '0')}</span>
-                  <ElementTile symbol={tile.symbol} number={tile.number} family={tile.family} size="sm" />
+                  <ElementTile symbol={tile.symbol} number={tile.number} does={tile.does} size="sm" />
                   <span class="text">
                     <span class="name">{s.label ?? spec?.title ?? s.atom}</span>
                     <span class="detail mono">{spec?.primary && s.params[spec.primary] !== undefined && s.params[spec.primary] !== '' ? brief(s.params[spec.primary], 80) : s.atom}</span>

@@ -23,11 +23,14 @@
   --glaze: oklch(0.82 0.085 175);
   --glaze-soft: oklch(0.82 0.085 175 / 0.14);
 
-  --fam-page: oklch(0.76 0.155 55);
-  --fam-data: oklch(0.82 0.085 175);
-  --fam-flow: oklch(0.76 0.115 255);
-  --fam-ai: oklch(0.78 0.125 10);
-  --fam-io: oklch(0.84 0.125 95);
+  --do-open: oklch(0.76 0.115 255);
+  --do-act: oklch(0.76 0.155 55);
+  --do-wait: oklch(0.73 0.03 255);
+  --do-read: oklch(0.82 0.085 190);
+  --do-control: oklch(0.85 0.13 95);
+  --do-shape: oklch(0.77 0.12 300);
+  --do-ask: oklch(0.78 0.125 10);
+  --do-save: oklch(0.83 0.15 135);
 
   --ok: oklch(0.8 0.14 152);
   --warn: oklch(0.85 0.14 88);
@@ -60,11 +63,14 @@
   --glaze: oklch(0.43 0.085 185);
   --glaze-soft: oklch(0.43 0.085 185 / 0.12);
 
-  --fam-page: oklch(0.53 0.165 45);
-  --fam-data: oklch(0.43 0.085 185);
-  --fam-flow: oklch(0.45 0.14 258);
-  --fam-ai: oklch(0.48 0.16 8);
-  --fam-io: oklch(0.47 0.105 85);
+  --do-open: oklch(0.45 0.14 258);
+  --do-act: oklch(0.5 0.165 45);
+  --do-wait: oklch(0.46 0.03 255);
+  --do-read: oklch(0.43 0.08 195);
+  --do-control: oklch(0.47 0.1 85);
+  --do-shape: oklch(0.45 0.15 300);
+  --do-ask: oklch(0.48 0.16 8);
+  --do-save: oklch(0.45 0.12 140);
 
   --ok: oklch(0.44 0.12 152);
   --warn: oklch(0.47 0.11 75);
@@ -113,4 +119,33 @@
 
   --rail: 76px;
   --topbar: 56px;
+}
+
+/* What a step does decides its colour, everywhere a step is drawn. */
+[data-does='open'] {
+  --hue: var(--do-open);
+}
+[data-does='act'] {
+  --hue: var(--do-act);
+}
+[data-does='wait'] {
+  --hue: var(--do-wait);
+}
+[data-does='read'] {
+  --hue: var(--do-read);
+}
+[data-does='control'] {
+  --hue: var(--do-control);
+}
+[data-does='shape'] {
+  --hue: var(--do-shape);
+}
+[data-does='ask'] {
+  --hue: var(--do-ask);
+}
+[data-does='save'] {
+  --hue: var(--do-save);
+}
+[data-does='molecule'] {
+  --hue: var(--ink-2);
 }

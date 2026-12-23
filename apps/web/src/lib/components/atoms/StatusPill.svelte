@@ -73,7 +73,7 @@
     --tone: var(--skip);
   }
   .queued {
-    --tone: var(--fam-flow);
+    --tone: var(--do-open);
   }
   @keyframes flicker {
     50% {

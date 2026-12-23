@@ -37,7 +37,7 @@
     translate: 0 5px;
   }
   .mark span:nth-child(3) {
-    border-color: var(--fam-flow);
+    border-color: var(--do-open);
   }
   p {
     max-width: 52ch;

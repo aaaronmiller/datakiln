@@ -16,7 +16,7 @@
   import PeriodicTable from '#lib/components/organisms/PeriodicTable.svelte';
   import { library } from '#lib/state/library.svelte.ts';
   import { toasts } from '#lib/state/toasts.svelte.ts';
-  import { moleculeSymbol } from '#lib/util/chem.ts';
+  import { atomDoes, moleculeSymbol } from '#lib/util/chem.ts';
   import { ago, plural } from '#lib/util/format.ts';
 
   let selected = $state(page.url.searchParams.get('atom') ?? 'page.goto');
@@ -85,7 +85,7 @@
       {#if atom}
         <aside class="detail panel" aria-label="Details of {atom.title}" data-atom-detail={atom.id}>
           <header>
-            <ElementTile symbol={atom.symbol} number={atom.number} family={atom.family} size="lg" />
+            <ElementTile symbol={atom.symbol} number={atom.number} does={atomDoes(atom.id)} size="lg" />
             <div>
               <h3>{atom.title}</h3>
               <p class="mono dim">{atom.id} · v{atom.version}</p>
@@ -142,7 +142,7 @@
       <ul class="molecules">
         {#each molecules as m (m.id)}
           <li data-molecule={m.id}>
-            <ElementTile symbol={moleculeSymbol(m.name)} family="molecule" size="lg" />
+            <ElementTile symbol={moleculeSymbol(m.name)} does="molecule" size="lg" />
             <a class="main" href="/library/molecules/{m.id}">
               <span class="name">{m.name}</span>
               <span class="desc">{m.description || 'No description.'}</span>

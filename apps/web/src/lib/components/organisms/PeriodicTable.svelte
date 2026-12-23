@@ -1,6 +1,8 @@
 <script lang="ts">
   /** Every primitive in the registry, laid out by family. The table is drawn from the registry itself. */
   import { type AtomSpec, FAMILIES, FAMILY_LABEL, FAMILY_SUMMARY, atomsByFamily } from '@datakiln/schema';
+  import ColourKey from '#lib/components/molecules/ColourKey.svelte';
+  import { DOES, atomDoes } from '#lib/util/chem.ts';
 
   let { selected = $bindable(''), compact = false }: { selected?: string; compact?: boolean } = $props();
 
@@ -8,8 +10,9 @@
 </script>
 
 <div class="table" class:compact role="group" aria-label="Primitives by family">
+  {#if !compact}<ColourKey does={DOES} />{/if}
   {#each rows as row (row.family)}
-    <div class="row {row.family}">
+    <div class="row">
       <div class="family">
         <h3>{FAMILY_LABEL[row.family]}</h3>
         {#if !compact}<p>{FAMILY_SUMMARY[row.family]}</p>{/if}
@@ -17,7 +20,7 @@
       <ul>
         {#each row.atoms as atom (atom.id)}
           <li>
-            <button type="button" class="cell" aria-pressed={selected === atom.id} data-atom={atom.id} title="{atom.title}: {atom.summary}" onclick={() => (selected = atom.id)}>
+            <button type="button" class="cell" data-does={atomDoes(atom.id)} aria-pressed={selected === atom.id} data-atom={atom.id} title="{atom.title}: {atom.summary}" onclick={() => (selected = atom.id)}>
               <span class="number mono">{atom.number}</span>
               <span class="symbol">{atom.symbol}</span>
               <span class="name">{atom.title}</span>
@@ -35,33 +38,20 @@
     gap: var(--s-2);
   }
   .row {
-    --fam: var(--fam-page);
     display: grid;
     grid-template-columns: 190px minmax(0, 1fr);
     gap: var(--s-4);
     align-items: start;
   }
-  .row.data {
-    --fam: var(--fam-data);
-  }
-  .row.flow {
-    --fam: var(--fam-flow);
-  }
-  .row.ai {
-    --fam: var(--fam-ai);
-  }
-  .row.io {
-    --fam: var(--fam-io);
-  }
   .family {
     padding: 10px 0 0 12px;
-    border-left: 3px solid var(--fam);
+    border-left: 3px solid var(--line-strong);
   }
   h3 {
     font: 600 var(--text-xs) / 1 var(--font-mono);
     letter-spacing: 0.14em;
     text-transform: uppercase;
-    color: var(--fam);
+    color: var(--ink-2);
   }
   .family p {
     margin-top: 6px;
@@ -84,9 +74,9 @@
     width: 100%;
     aspect-ratio: 1;
     padding: 8px;
-    border: 1px solid color-mix(in oklch, var(--fam) 34%, var(--line));
+    border: 1px solid color-mix(in oklch, var(--hue) 34%, var(--line));
     border-radius: var(--r-2);
-    background: linear-gradient(160deg, color-mix(in oklch, var(--fam) 13%, var(--bg-1)), var(--bg-1) 70%);
+    background: linear-gradient(160deg, color-mix(in oklch, var(--hue) 13%, var(--bg-1)), var(--bg-1) 70%);
     color: var(--ink);
     text-align: left;
     transition:
@@ -95,13 +85,13 @@
       box-shadow var(--base) var(--ease);
   }
   .cell:hover {
-    border-color: var(--fam);
+    border-color: var(--hue);
   }
   .cell[aria-pressed='true'] {
-    border-color: var(--fam);
+    border-color: var(--hue);
     box-shadow:
-      0 0 0 2px color-mix(in oklch, var(--fam) 30%, transparent),
-      0 8px 28px -12px var(--fam);
+      0 0 0 2px color-mix(in oklch, var(--hue) 30%, transparent),
+      0 8px 28px -12px var(--hue);
   }
   .number {
     position: absolute;
@@ -113,7 +103,7 @@
   .symbol {
     font: 700 1.55rem / 1 var(--font-display);
     letter-spacing: -0.03em;
-    color: var(--fam);
+    color: var(--hue);
   }
   .name {
     overflow: hidden;

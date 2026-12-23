@@ -56,7 +56,7 @@
       <details open={open(step)}>
         <summary class:inert={!hasDetail(step)}>
           <span class="caret"><ChevronRight size={14} /></span>
-          <ElementTile symbol={tile.symbol} number={tile.number} family={tile.family} size="xs" />
+          <ElementTile symbol={tile.symbol} number={tile.number} does={tile.does} size="xs" />
           <span class="label">
             <span class="name">{step.label}</span>
             <span class="mono dim id">{step.step}</span>

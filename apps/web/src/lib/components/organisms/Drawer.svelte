@@ -81,7 +81,7 @@
               <li class:picked={editor.selection.includes(step.node)}>
                 <button type="button" onclick={() => editor.select(step.node)}>
                   <span class="n mono">{String(i + 1).padStart(2, '0')}</span>
-                  <ElementTile symbol={tile.symbol} number={tile.number} family={tile.family} size="xs" />
+                  <ElementTile symbol={tile.symbol} number={tile.number} does={tile.does} size="xs" />
                   <span class="plan-label">{step.label}</span>
                   <span class="mono dim">{step.atom}</span>
                   <span class="mono dim id">{step.id}</span>
