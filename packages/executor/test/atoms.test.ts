@@ -91,14 +91,14 @@ describe('ai.generate', () => {
       seen.push({ url, headers: new Headers(init.headers), body: JSON.parse(String(init.body)) as Record<string, unknown> });
       return Response.json({ candidates: [{ content: { parts: [{ text: '{"ok": true}' }] }, finishReason: 'STOP' }], usageMetadata: { promptTokenCount: 3, candidatesTokenCount: 4 } });
     }) as unknown as typeof fetch;
-    const { out, ran } = await one('ai.generate', { provider: 'gemini', prompt: 'hi', system: 'be brief', json: true, temperature: 0.2 }, undefined, { fetch: fake, env: { GEMINI_API_KEY: 'gm_key_112233' } });
+    const { out, ran } = await one('ai.generate', { provider: 'gemini', prompt: 'hi', system: 'be brief', json: true, temperature: 0.2 }, undefined, { fetch: fake, env: { GEMINI_API_KEY: 'EXAMPLE_FAKE_API_KEY' } });
     expect(out.json).toEqual({ ok: true });
     expect(out.usage).toMatchObject({ provider: 'gemini', input_tokens: 3, output_tokens: 4 });
     expect(seen[0]?.url).toContain(':generateContent');
-    expect(seen[0]?.url).not.toContain('gm_key_112233');
-    expect(seen[0]?.headers.get('x-goog-api-key')).toBe('gm_key_112233');
+    expect(seen[0]?.url).not.toContain('EXAMPLE_FAKE_API_KEY');
+    expect(seen[0]?.headers.get('x-goog-api-key')).toBe('EXAMPLE_FAKE_API_KEY');
     expect(seen[0]?.body.generationConfig).toMatchObject({ temperature: 0.2, responseMimeType: 'application/json' });
-    expect(JSON.stringify(ran.events)).not.toContain('gm_key_112233');
+    expect(JSON.stringify(ran.events)).not.toContain('EXAMPLE_FAKE_API_KEY');
   });
 
   test('openai_compatible posts chat completions to the configured service', async () => {

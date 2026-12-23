@@ -60,4 +60,4 @@ DATAKILN_E2E_DELAY_MS=400 bun run test:e2e
 
 ## Do not touch
 
-`.mcp.json`, `.roo/`, `.kiro/` and `CLAUDE.md` are the operator's own configuration. `docs/legacy/` is a preserved record.
+`.mcp.json` (untracked; template in `.mcp.example.json`), `.roo/`, `.kiro/` and `CLAUDE.md` are the operator's own configuration. `docs/legacy/` is a preserved record.

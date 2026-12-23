@@ -11,7 +11,7 @@ import { type TestService, explain, startTestService } from '../support/service.
 let service: TestService;
 
 beforeAll(async () => {
-  service = await startTestService({ DATAKILN_SECRET_VAULT_TOKEN: 'tok-9f8e7d6c5b4a', GEMINI_API_KEY: 'gm-key-1234567890' });
+  service = await startTestService({ DATAKILN_SECRET_VAULT_TOKEN: 'EXAMPLE_FAKE_SECRET_vault_token', GEMINI_API_KEY: 'EXAMPLE_FAKE_API_KEY' });
 });
 
 afterAll(async () => {
@@ -39,8 +39,8 @@ describe('service', () => {
     const { body } = await service.api<{ secrets: string[]; providers: Record<string, boolean> }>('/health');
     expect(body.secrets).toEqual(['VAULT_TOKEN']);
     expect(body.providers).toEqual({ gemini: true, anthropic: false, openai_compatible: false, practice: true });
-    expect(JSON.stringify(body)).not.toContain('tok-9f8e7d6c5b4a');
-    expect(JSON.stringify(body)).not.toContain('gm-key-1234567890');
+    expect(JSON.stringify(body)).not.toContain('EXAMPLE_FAKE_SECRET_vault_token');
+    expect(JSON.stringify(body)).not.toContain('EXAMPLE_FAKE_API_KEY');
   });
 
   test('SPEC-096: the service listens on the local address unless told otherwise, and refuses foreign hosts and sites', async () => {

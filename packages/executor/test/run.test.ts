@@ -274,12 +274,12 @@ describe('exports', () => {
 
 describe('credentials', () => {
   test('SPEC-095: a credential value never reaches events, step files or artifacts', async () => {
-    const secret = 'tok_9f8e7d6c5b4a';
+    const secret = 'EXAMPLE_FAKE_SECRET_api_token';
     const wf = workflow(
       [node('compose', 'data.template', { template: 'Authorization: {{secrets.API_TOKEN}}' }), node('say', 'io.log', {}), node('save', 'io.export', { name: 'dump', format: 'txt' })],
       [edge('compose', 'say'), edge('say.out', 'save')],
     );
-    const ran = await run(wf, { env: { DATAKILN_SECRET_API_TOKEN: secret, GEMINI_API_KEY: 'gm_key_112233' } });
+    const ran = await run(wf, { env: { DATAKILN_SECRET_API_TOKEN: secret, GEMINI_API_KEY: 'EXAMPLE_FAKE_API_KEY' } });
     expect(ran.result.status).toBe('succeeded');
     expect(JSON.stringify(ran.events)).not.toContain(secret);
     expect(JSON.stringify(ran.result)).not.toContain(secret);
