@@ -333,6 +333,26 @@ describe('runs, overview and navigation', () => {
     expect((await bench.api<unknown[]>('/workflows')).length).toBe(before + 1);
   }, 60_000);
 
+  test('a command list reopened before its last close is reported stays open', async () => {
+    await page.goto(`${origin}/`);
+    await page.getByText('Recently edited').waitFor();
+    // The browser reports a closed dialog a frame later, and on a busy machine a key press can come first.
+    const open = await page.evaluate(async () => {
+      const toggle = async (): Promise<void> => {
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true }));
+        await new Promise<void>((resolve) => queueMicrotask(resolve));
+      };
+      const frames = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      await toggle();
+      await frames();
+      await toggle();
+      await toggle();
+      await frames();
+      return document.querySelector<HTMLDialogElement>('dialog[aria-label="Command list"]')!.open;
+    });
+    expect(open).toBe(true);
+  }, 60_000);
+
   test('a new molecule takes a free identifier even before this page has read the stored molecules', async () => {
     const create = async (): Promise<{ status: number; id: string }> => {
       const [reply] = await Promise.all([

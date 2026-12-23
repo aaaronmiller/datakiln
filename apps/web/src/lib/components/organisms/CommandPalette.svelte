@@ -124,10 +124,13 @@
   }}
 />
 
+<!-- A close is reported a frame later, by which time the list may have been opened again. -->
 <dialog
   bind:this={el}
   aria-label="Command list"
-  onclose={() => (open = false)}
+  onclose={() => {
+    if (!el?.open) open = false;
+  }}
   onclick={(e) => {
     if (e.target === el) open = false;
   }}
