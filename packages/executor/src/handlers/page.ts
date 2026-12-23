@@ -16,11 +16,11 @@ const budget = (ctx: StepContext): number => Math.max(50, ctx.remaining() - 150)
 
 /** Poll a check until it passes or the time runs out. */
 async function until(ctx: StepContext, limitMs: number, check: () => Promise<boolean>, pollMs = 100): Promise<boolean> {
-  const deadline = Date.now() + limitMs;
+  const deadline = performance.now() + limitMs;
   for (;;) {
     if (ctx.signal.aborted) throw new KilnError('CANCELLED', 'The run was cancelled.');
     if (await check().catch(() => false)) return true;
-    const left = deadline - Date.now();
+    const left = deadline - performance.now();
     if (left <= 0) return false;
     await ctx.sleep(Math.min(pollMs, left));
   }
@@ -165,20 +165,20 @@ const press: Handler<'page.press'> = async (p, ctx) => {
 };
 
 const waitFor: Handler<'page.wait_for'> = async (p, ctx) => {
-  const began = Date.now();
+  const began = performance.now();
   const limit = p.optional ? Math.min(budget(ctx), 2500) : budget(ctx);
   const name = describe(ctx, p.target);
   const page = await ctx.page();
   const timedOut = (what: string): KilnError => {
     const resolved = ctx.resolveTarget(p.target);
-    return new KilnError('TIMEOUT', `${name} ${what} within ${Date.now() - began} ms on ${page.url()}.`, {
+    return new KilnError('TIMEOUT', `${name} ${what} within ${Math.round(performance.now() - began)} ms on ${page.url()}.`, {
       key: resolved.key,
       candidates: resolved.candidates,
       url: page.url(),
       hint: 'Raise the step\u2019s time limit, or check the element in the selector lab.',
     });
   };
-  const give = (found: boolean) => ({ out: ctx.input, found, elapsed_ms: Date.now() - began });
+  const give = (found: boolean) => ({ out: ctx.input, found, elapsed_ms: Math.round(performance.now() - began) });
 
   if (p.state === 'hidden' || p.state === 'detached') {
     const gone = await until(ctx, limit, async () => {
@@ -200,7 +200,7 @@ const waitFor: Handler<'page.wait_for'> = async (p, ctx) => {
   if (!el) return give(false);
   if (p.state === 'visible' || p.state === 'attached') return give(true);
 
-  const left = Math.max(50, limit - (Date.now() - began));
+  const left = Math.max(50, limit - Math.round(performance.now() - began));
   if (p.state === 'enabled') {
     const ok = await until(ctx, left, () => el.locator.first().isEnabled());
     if (ok) return give(true);
@@ -210,7 +210,7 @@ const waitFor: Handler<'page.wait_for'> = async (p, ctx) => {
 
   // stable: the element has text, and the text has stopped changing.
   let last = '';
-  let since = Date.now();
+  let since = performance.now();
   const settled = await until(
     ctx,
     left,
@@ -218,10 +218,10 @@ const waitFor: Handler<'page.wait_for'> = async (p, ctx) => {
       const now = (await el.locator.evaluateAll(TEXT_SIGNATURE)) as string;
       if (now !== last) {
         last = now;
-        since = Date.now();
+        since = performance.now();
         return false;
       }
-      return now.replace(/\u0000/g, '').trim() !== '' && Date.now() - since >= p.stable_ms;
+      return now.replace(/\u0000/g, '').trim() !== '' && performance.now() - since >= p.stable_ms;
     },
     Math.min(250, Math.max(50, Math.floor(p.stable_ms / 4))),
   );

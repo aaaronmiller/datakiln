@@ -341,7 +341,7 @@ export async function runPlan(options: RunOptions): Promise<RunResult> {
     const maxAttempts = step.policy.retries + 1;
     for (let attempt = 1; ; attempt++) {
       throwIfCancelled();
-      const began = Date.now();
+      const began = performance.now();
       emit({ type: 'step.started', attempt, ...ref });
       const stepAbort = new AbortController();
       const relay = () => stepAbort.abort();
@@ -377,14 +377,14 @@ export async function runPlan(options: RunOptions): Promise<RunResult> {
           }
         }
         await persistStep(ref, outputs);
-        emit({ type: 'step.succeeded', attempts: attempt, duration_ms: Date.now() - began, outputs: preview(outputs) as Record<string, unknown>, ...ref });
+        emit({ type: 'step.succeeded', attempts: attempt, duration_ms: Math.round(performance.now() - began), outputs: preview(outputs) as Record<string, unknown>, ...ref });
         if (atom.family === 'page' && (plan.settings.step_delay_ms ?? 0) > 0) await sleep(plan.settings.step_delay_ms!, runAbort.signal);
         return 'done';
       } catch (err) {
         if (runAbort.signal.aborted || (err instanceof KilnError && err.code === 'CANCELLED')) throw new KilnError('CANCELLED', 'The run was cancelled.');
         if (err instanceof StepFailure) {
           // A step inside a repeat already reported itself; this step fails with it.
-          emit({ type: 'step.failed', attempts: attempt, duration_ms: Date.now() - began, error: { ...err.error, message: `${err.where.step}: ${err.error.message}` }, continued: false, ...ref });
+          emit({ type: 'step.failed', attempts: attempt, duration_ms: Math.round(performance.now() - began), error: { ...err.error, message: `${err.where.step}: ${err.error.message}` }, continued: false, ...ref });
           throw err;
         }
         const error = isAbort(err) ? ({ code: 'STEP_FAILED', message: 'The browser closed while the step was running.' } satisfies StepError) : toStepError(err);
@@ -395,7 +395,7 @@ export async function runPlan(options: RunOptions): Promise<RunResult> {
           continue;
         }
         const continued = step.policy.on_error === 'continue';
-        emit({ type: 'step.failed', attempts: attempt, duration_ms: Date.now() - began, error, continued, ...ref });
+        emit({ type: 'step.failed', attempts: attempt, duration_ms: Math.round(performance.now() - began), error, continued, ...ref });
         if (!continued) throw new StepFailure(error, { step: ref.step, node: ref.node, atom: ref.atom, attempts: attempt });
         // Allowed to fail: later steps still run, and read nothing from this one.
         const empty: Record<string, unknown> = {};
@@ -439,7 +439,7 @@ export async function runPlan(options: RunOptions): Promise<RunResult> {
   }
 
   function makeContext(step: PlanStep, ref: StepRef, frame: Frame, input: unknown, sources: InputSource[], signal: AbortSignal, deadline: number | null): StepContext {
-    const remaining = (fallback = 30_000): number => (deadline === null ? fallback : Math.max(1, deadline - Date.now()));
+    const remaining = (fallback = 30_000): number => (deadline === null ? fallback : Math.max(1, Math.floor(deadline - performance.now())));
     const ctx: StepContext = {
       step,
       runId,
@@ -465,7 +465,7 @@ export async function runPlan(options: RunOptions): Promise<RunResult> {
         const resolved = ctx.resolveTarget(target);
         const page = await session.page();
         const budget = opts.optional ? Math.min(remaining(), 2500) : remaining();
-        const outcome = await locate(page, { candidates: resolved.candidates, deadline: Date.now() + Math.max(50, budget - 200), state: opts.state ?? 'visible', signal });
+        const outcome = await locate(page, { candidates: resolved.candidates, deadline: performance.now() + Math.max(50, budget - 200), state: opts.state ?? 'visible', signal });
         const url = page.url();
         if (outcome.found) {
           emit({

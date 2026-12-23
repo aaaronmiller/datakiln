@@ -121,6 +121,25 @@ describe('page primitives on a live page', () => {
     expect(ran.result.error?.message).toContain(`${origin}/results`);
   }, 30_000);
 
+  test('a wall clock that steps back during a step does not turn a missing element into a timeout', async () => {
+    // WSL and NTP both move the wall clock, so time limits are measured on a clock that cannot move.
+    const wf = workflow([go('/results'), node('miss', 'page.click', { target: '@demo.nothing' }, { policy: { timeout_ms: 1500 } })], [edge('open.url', 'miss')]);
+    const wall = Date.now;
+    let move: ReturnType<typeof setTimeout> | undefined;
+    try {
+      const ran = await run(wf, {
+        ...opts(),
+        onEvent: (event) => {
+          if (event.type === 'step.started' && event.step === 'miss') move = setTimeout(() => (Date.now = () => wall() - 5000), 300);
+        },
+      });
+      expect(ran.result.error?.code).toBe('SELECTOR_NOT_FOUND');
+    } finally {
+      clearTimeout(move);
+      Date.now = wall;
+    }
+  }, 30_000);
+
   test('an optional element that is absent does not fail the step', async () => {
     const wf = workflow([go('/results'), node('maybe', 'page.click', { target: '.consent-banner button', optional: true })], [edge('open.url', 'maybe')]);
     const ran = await run(wf, opts());

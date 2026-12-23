@@ -51,7 +51,7 @@ export async function locate(page: Page, request: LocateRequest): Promise<Locate
         if (/selector|parse|Unexpected token|Unknown engine|Malformed/i.test(message)) invalid.add(selector);
       }
     }
-    const now = Date.now();
+    const now = performance.now();
     if (best) {
       const earlierStillPossible = candidates.slice(0, best.index).some((c) => !invalid.has(c));
       if (best.index === 0 || !earlierStillPossible) return done(page, candidates, best);
