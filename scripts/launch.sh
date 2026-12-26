@@ -39,7 +39,8 @@ if running; then
 fi
 
 # A second click while the first is still starting waits for it instead of starting another.
-exec 9>"${XDG_RUNTIME_DIR:-/tmp}/datakiln-$DATAKILN_PORT.lock"
+mkdir -p data
+exec 9>"data/launch-$DATAKILN_PORT.lock"
 if ! flock -n 9; then
   wait_then_open || fail "another start is in progress but $url does not answer"
   exit 0
@@ -54,8 +55,9 @@ esac
 # Browsers installed inside the project, if that is where they are.
 [ -d data/browsers ] && export PLAYWRIGHT_BROWSERS_PATH="$PWD/data/browsers"
 
-# Model keys are withheld so that nothing run from the icon can be billed.
-unset GEMINI_API_KEY GOOGLE_API_KEY ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN ANTHROPIC_BASE_URL OPENAI_API_KEY DATAKILN_OPENAI_API_KEY
+# The icon starts a service that only this machine can reach and that holds no model keys.
+# Addresses of model services are left alone, so that a configured gateway is never stepped around.
+unset DATAKILN_HOST GEMINI_API_KEY GOOGLE_API_KEY ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN OPENAI_API_KEY DATAKILN_OPENAI_API_KEY
 
 if [ ! -d node_modules ] || [ bun.lock -nt node_modules ]; then
   "${bun[@]}" install --frozen-lockfile || fail "installing the packages failed"

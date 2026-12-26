@@ -53,7 +53,7 @@ On Windows with WSL you can have an icon instead. Run this once inside WSL:
 ./scripts/windows-shortcut.sh
 ```
 
-It puts **DataKiln** on the desktop and in the Start menu. To put it on the taskbar, press Start, type DataKiln, right-click it and choose **Pin to taskbar**. The icon starts the service in a minimised window, installing and rebuilding first if the code has changed, and opens the workbench in your browser; closing that window stops it. If it is already running, the icon just opens the workbench. A service started this way is given no model API keys, so nothing it runs can be billed. Use `bun run start` when you want model steps.
+It puts **DataKiln** on the desktop and in the Start menu. To put it on the taskbar, press Start, type DataKiln, right-click it and choose **Pin to taskbar**. The icon starts the service in a minimised window, installing and rebuilding first if the code has changed, and opens the workbench in your browser; closing that window stops it. If it is already running, the icon just opens the workbench. A service started this way listens to this machine only and is given no model API keys, although a model step pointed at a server of yours that needs no key would still reach it. Use `bun run start` when you want model steps that need a key.
 
 To try a run without any account or key, open **Video transcript analysis**, press **Run**, choose the selector profile **practice** and the model provider **practice**. The run drives a real browser against practice pages that the service itself serves, and writes two Markdown files.
 
