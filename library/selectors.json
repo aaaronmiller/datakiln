@@ -55,7 +55,8 @@
           "candidates": [
             "ytd-engagement-panel-section-list-renderer[target-id=\"engagement-panel-searchable-transcript\"]",
             "ytd-transcript-renderer",
-            "#segments-container"
+            "#segments-container",
+            "ytd-engagement-panel-section-list-renderer:has(transcript-segment-view-model)"
           ]
         },
         "transcript_segments": {
@@ -63,6 +64,7 @@
           "candidates": [
             "ytd-transcript-segment-renderer .segment-text",
             "transcript-segment-view-model .yt-core-attributed-string",
+            "transcript-segment-view-model span[role=\"text\"]",
             "ytd-transcript-segment-renderer yt-formatted-string"
           ]
         }
