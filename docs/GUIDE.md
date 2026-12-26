@@ -140,6 +140,8 @@ Workflows that need an account (the Gemini examples) use a named browser session
 
 DataKiln never handles the password. If a site later asks for a sign-in again, a run reports a blocked page and you repeat these steps.
 
+Some sites refuse to sign in an automated browser. Google did when tried on 23 December 2026, so the Gemini examples may only run on the practice pages. A saved session is not protected by your system's password keyring, so keep the `data` folder private.
+
 ## 7. Model steps
 
 **Ask model** sends a prompt to a provider through its interface and returns the answer. Providers:
