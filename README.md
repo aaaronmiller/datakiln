@@ -47,6 +47,14 @@ bun run start
 
 Open <http://127.0.0.1:4777>. The service listens on the local machine only.
 
+On Windows with WSL you can have an icon instead. Run this once inside WSL:
+
+```bash
+./scripts/windows-shortcut.sh
+```
+
+It puts **DataKiln** on the desktop and in the Start menu. To put it on the taskbar, press Start, type DataKiln, right-click it and choose **Pin to taskbar**. The icon starts the service in a minimised window, installing and rebuilding first if the code has changed, and opens the workbench in your browser; closing that window stops it. If it is already running, the icon just opens the workbench. A service started this way is given no model API keys, so nothing it runs can be billed. Use `bun run start` when you want model steps.
+
 To try a run without any account or key, open **Video transcript analysis**, press **Run**, choose the selector profile **practice** and the model provider **practice**. The run drives a real browser against practice pages that the service itself serves, and writes two Markdown files.
 
 The workbench has a dark theme (kiln) and a light one (bisque); the switch is at the foot of the navigation rail.
